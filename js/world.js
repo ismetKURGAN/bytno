@@ -22,7 +22,7 @@ float hash(vec2 p){ return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); 
 float hash3(vec3 p){ return fract(sin(dot(p, vec3(127.1, 311.7, 74.7))) * 43758.5453); }
 float noise(vec2 p){ vec2 i = floor(p), f = fract(p); f = f*f*(3.0-2.0*f);
   return mix(mix(hash(i), hash(i+vec2(1.0,0.0)), f.x), mix(hash(i+vec2(0.0,1.0)), hash(i+vec2(1.0,1.0)), f.x), f.y); }
-float fbm(vec2 p){ float v = 0.0, a = 0.5; for(int i = 0; i < 5; i++){ v += a * noise(p); p *= 2.02; a *= 0.5; } return v; }
+float fbm(vec2 p){ float v = 0.0, a = 0.5; for(int i = 0; i < 4; i++){ v += a * noise(p); p *= 2.02; a *= 0.5; } return v; }
 void main(){
   vec3 d = normalize(vDir);
   float h = d.y;
@@ -88,7 +88,8 @@ export function makeMaterials() {
 
 export function createStage(canvas) {
   const renderer = new THREE.WebGLRenderer({ canvas, antialias: false, powerPreference: 'high-performance' });
-  const pr = Math.min(window.devicePixelRatio || 1, window.innerWidth < 760 ? 1.5 : 1.75);
+  const prMax = Math.min(window.devicePixelRatio || 1, window.innerWidth < 760 ? 1 : 1.25);
+  let pr = prMax;
   renderer.setPixelRatio(pr);
   renderer.toneMapping = THREE.ACESFilmicToneMapping;
   renderer.toneMappingExposure = 1.25;
@@ -119,7 +120,7 @@ export function createStage(canvas) {
   scene.environmentIntensity = 1.4;
 
   const size = new THREE.Vector2(window.innerWidth, window.innerHeight);
-  const rt = new THREE.WebGLRenderTarget(size.x * pr, size.y * pr, { type: THREE.HalfFloatType, samples: 4 });
+  const rt = new THREE.WebGLRenderTarget(size.x * pr, size.y * pr, { type: THREE.HalfFloatType, samples: 2 });
   const composer = new EffectComposer(renderer, rt);
   composer.setPixelRatio(pr);
   composer.setSize(size.x, size.y);
@@ -136,6 +137,8 @@ export function createStage(canvas) {
 
   function resize() {
     const w = window.innerWidth, h = window.innerHeight;
+    renderer.setPixelRatio(pr);
+    composer.setPixelRatio(pr);
     renderer.setSize(w, h, false);
     composer.setSize(w, h);
     camera.aspect = w / h;
@@ -144,7 +147,21 @@ export function createStage(canvas) {
   }
   resize();
 
-  return { renderer, scene, camera, sky, composer, bloom, setMood, resize, render: () => composer.render(), lights: { hemi, moon, key } };
+    // Adaptive quality: if frames are consistently slow, lower the render resolution (and raise it back when there is headroom).
+  let lastT = 0, slow = 0, fast = 0;
+  function render(throttled = false) {
+    const now = performance.now();
+    const ft = lastT ? now - lastT : 16;
+    lastT = now;
+    if (!throttled && ft < 100) {
+      if (ft > 24) { slow++; fast = 0; } else if (ft < 15) { fast++; slow = Math.max(0, slow - 1); } else slow = Math.max(0, slow - 1);
+      if (slow > 45 && pr > 0.75) { pr = Math.max(0.75, pr - 0.25); slow = 0; resize(); }
+      else if (fast > 240 && pr < prMax) { pr = Math.min(prMax, pr + 0.25); fast = 0; resize(); }
+    }
+    composer.render();
+  }
+
+  return { renderer, scene, camera, sky, composer, bloom, setMood, resize, render, lights: { hemi, moon, key } };
 }
 
 export function addGround(scene, mats) {
@@ -367,13 +384,17 @@ export class Motes {
 
 const smokeVert = `
 attribute float aSize; attribute float aAlpha; attribute vec3 aColor; attribute float aRot;
-uniform float uScale;
+uniform float uScale; uniform float uMaxPx;
 varying float vAlpha; varying vec3 vColor; varying float vRot; varying float vDepth;
 void main(){
   vec4 mv = modelViewMatrix * vec4(position, 1.0);
   gl_Position = projectionMatrix * mv;
-  gl_PointSize = aSize * uScale / max(-mv.z, 0.1);
-  vAlpha = aAlpha; vColor = aColor; vRot = aRot; vDepth = -mv.z;
+  float ps = aSize * uScale / max(-mv.z, 0.1);
+  gl_PointSize = min(ps, uMaxPx);
+  vec2 ndc = gl_Position.xy / max(gl_Position.w, 0.001);
+  float edge = max(abs(ndc.x), abs(ndc.y));
+  float k = (1.0 - smoothstep(uMaxPx * 0.55, uMaxPx, ps)) * smoothstep(2.0, 6.0, -mv.z) * (1.0 - smoothstep(0.8, 1.0, edge));
+  vAlpha = aAlpha * k; vColor = aColor; vRot = aRot; vDepth = -mv.z;
 }`;
 
 const smokeFrag = `
@@ -419,7 +440,7 @@ export class Smoke {
     g.setAttribute('aSize', new THREE.BufferAttribute(this.size, 1));
     g.setAttribute('aAlpha', new THREE.BufferAttribute(this.alpha, 1));
     g.setAttribute('aRot', new THREE.BufferAttribute(this.rot, 1));
-    this.uniforms = { uScale: { value: 600 }, uFogColor: { value: scene.fog.color }, uFogDensity: { value: scene.fog.density } };
+    this.uniforms = { uMaxPx: { value: 256 }, uScale: { value: 600 }, uFogColor: { value: scene.fog.color }, uFogDensity: { value: scene.fog.density } };
     this.points = new THREE.Points(g, new THREE.ShaderMaterial({ uniforms: this.uniforms, vertexShader: smokeVert, fragmentShader: smokeFrag, transparent: true, depthWrite: false }));
     this.points.frustumCulled = false;
     this.points.renderOrder = 5;
@@ -442,7 +463,10 @@ export class Smoke {
   }
 
   update(dt, wind, h, fovRad) {
-    this.uniforms.uScale.value = h * this.stage.renderer.getPixelRatio() / (2 * Math.tan(fovRad / 2));
+    const prr = this.stage.renderer.getPixelRatio();
+    this.uniforms.uScale.value = h * prr / (2 * Math.tan(fovRad / 2));
+    if (!this.hwMax) { const gl = this.stage.renderer.getContext(); this.hwMax = gl.getParameter(gl.ALIASED_POINT_SIZE_RANGE)[1] || 64; }
+    this.uniforms.uMaxPx.value = Math.min(this.hwMax, h * prr * 0.35);
     this.uniforms.uFogDensity.value = this.stage.scene.fog.density;
     const c = this._c;
     for (let i = 0; i < this.max; i++) {

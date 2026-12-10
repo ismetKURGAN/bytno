@@ -137,7 +137,11 @@ async function boot() {
   const START_P = 0.1, PARADE0 = 0.3, PARADE_LEN = 0.58, EXIT_P = 0.9;
   const holdP = (i) => PARADE0 + PARADE_LEN * ((i + 0.25) / N);
   const maxScroll = () => Math.max(1, document.documentElement.scrollHeight - window.innerHeight);
-  const goP = (p) => window.scrollTo({ top: p * maxScroll(), behavior: reduced ? 'auto' : 'smooth' });
+  // The departure (train sliding in + camera orbit) used the first 30% of the scroll; compress it into the first 20%.
+  const W_IN = 0.2, W_OUT = PARADE0;
+  const warp = (r) => (r < W_IN ? (r / W_IN) * W_OUT : W_OUT + ((r - W_IN) / (1 - W_IN)) * (1 - W_OUT));
+  const unwarp = (p) => (p < W_OUT ? (p / W_OUT) * W_IN : W_IN + ((p - W_OUT) / (1 - W_OUT)) * (1 - W_IN));
+  const goP = (p) => window.scrollTo({ top: unwarp(p) * maxScroll(), behavior: reduced ? 'auto' : 'smooth' });
   ttBtns.forEach((b) => b.addEventListener('click', () => goP(holdP(+b.dataset.i))));
   document.querySelectorAll('[data-goto="services"]').forEach((a) => a.addEventListener('click', (e) => { e.preventDefault(); goP(holdP(0)); }));
 
@@ -184,14 +188,19 @@ async function boot() {
   const pos = new THREE.Vector3(), dir = new THREE.Vector3();
   const camPos = new THREE.Vector3(), camTgt = new THREE.Vector3(), pivot = new THREE.Vector3();
   let cur = 0, target = 0, prevS = 0, prevV = 0, accum = 0, last = performance.now(), time = 0, ready = false;
-  const readScroll = () => { target = clamp01(window.scrollY / maxScroll()); };
+  const readScroll = () => { target = warp(clamp01(window.scrollY / maxScroll())); };
   window.addEventListener('scroll', readScroll, { passive: true });
   window.addEventListener('resize', () => stage.resize());
   readScroll();
   cur = target;
 
+  let lastDraw = 0;
   function frame(now) {
     requestAnimationFrame(frame);
+    // When nothing is moving (no scroll, no travel, pointer settled) draw at ~30 fps instead of every frame.
+    const idle = ready && !travel && Math.abs(target - cur) < 1e-4 && Math.abs(pointer.x - pointer.sx) < 2e-3 && Math.abs(pointer.y - pointer.sy) < 2e-3;
+    if (idle && now - lastDraw < 30) return;
+    lastDraw = now;
     const dt = Math.min(0.05, Math.max(0.001, (now - last) / 1000));
     last = now;
     time += dt;
@@ -305,7 +314,7 @@ async function boot() {
     ttBtns.forEach((b, i) => b.classList.toggle('is-active', i === best));
     $('#progressBar').style.height = `${(p * 100).toFixed(2)}%`;
 
-    stage.render();
+    stage.render(idle);
     if (!ready) { ready = true; setTimeout(() => curtain.classList.add('is-clear'), 150); }
   }
   requestAnimationFrame(frame);

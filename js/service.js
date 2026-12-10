@@ -178,8 +178,12 @@ async function boot() {
   const proj = new THREE.Vector3();
   const easeOut = (x) => 1 - Math.pow(1 - x, 2);
 
+  let lastDraw = 0;
   function frame(now) {
     requestAnimationFrame(frame);
+    const idle = firstDone && Math.abs(target - cur) < 1e-4;
+    if (idle && now - lastDraw < 30) return;
+    lastDraw = now;
     const dt = Math.min(0.05, Math.max(0.001, (now - last) / 1000));
     last = now; time += dt;
     cur = instant ? target : cur + (target - cur) * (1 - Math.exp(-dt * 5));
@@ -261,7 +265,7 @@ async function boot() {
       });
     }
 
-    stage.render();
+    stage.render(idle);
     if (!firstDone) { firstDone = true; setTimeout(() => curtain.classList.add('is-clear'), 150); }
   }
   requestAnimationFrame(frame);
