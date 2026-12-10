@@ -3,6 +3,20 @@ import { EffectComposer } from 'three/addons/postprocessing/EffectComposer.js';
 import { RenderPass } from 'three/addons/postprocessing/RenderPass.js';
 import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js';
 import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
+import { ShaderPass } from 'three/addons/postprocessing/ShaderPass.js';
+
+// Very bright specular highlights can overflow the half-float buffer (Inf/NaN). The bloom blur then
+// smears that pixel into large black rectangles. Clean the image before bloom sees it.
+const SanitizeShader = {
+  uniforms: { tDiffuse: { value: null } },
+  vertexShader: 'varying vec2 vUv; void main(){ vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }',
+  fragmentShader: `uniform sampler2D tDiffuse; varying vec2 vUv;
+  void main(){
+    vec4 c = texture2D(tDiffuse, vUv);
+    if (any(isnan(c)) || any(isinf(c)) || !(c.r + c.g + c.b < 1e6)) c = vec4(0.0, 0.0, 0.0, 1.0);
+    gl_FragColor = vec4(clamp(c.rgb, 0.0, 32.0), clamp(c.a, 0.0, 1.0));
+  }`
+};
 
 export const MOON_DIR = new THREE.Vector3(-0.35, 0.42, -0.84).normalize();
 export const FOG_COLOR = 0x0c1820;
@@ -36,7 +50,7 @@ void main(){
   vec3 sp = d * 220.0;
   vec3 ip = floor(sp);
   float rs = hash3(ip);
-  float star = step(0.9955, rs) * smoothstep(0.35, 0.0, length(fract(sp) - 0.5)) * smoothstep(0.04, 0.3, h);
+  float star = step(0.9955, rs) * (1.0 - smoothstep(0.0, 0.35, length(fract(sp) - 0.5))) * smoothstep(0.04, 0.3, h);
   col += vec3(0.9, 0.95, 1.0) * star * (0.5 + 0.5 * hash3(ip + 3.1));
   float md = max(dot(d, normalize(uMoonDir)), 0.0);
   col += vec3(0.75, 0.85, 1.0) * (smoothstep(0.99935, 0.9996, md) * 6.0 + pow(md, 260.0) * 0.5 + pow(md, 24.0) * 0.09);
@@ -45,7 +59,7 @@ void main(){
   float band = smoothstep(0.02, 0.12, h) * (1.0 - smoothstep(0.32, 0.8, h));
   float cl = smoothstep(0.46, 0.8, c) * band;
   col += cl * (vec3(0.02, 0.04, 0.06) + vec3(0.11, 0.15, 0.2) * pow(md, 8.0) * 3.0);
-  col = mix(col, hor * 0.5, smoothstep(0.0, -0.1, h));
+  col = mix(col, hor * 0.5, 1.0 - smoothstep(-0.1, 0.0, h));
   col *= mix(1.0, 0.72, uMood);
   gl_FragColor = vec4(col, 1.0);
 }`;
@@ -125,6 +139,7 @@ export function createStage(canvas) {
   composer.setPixelRatio(pr);
   composer.setSize(size.x, size.y);
   composer.addPass(new RenderPass(scene, camera));
+  composer.addPass(new ShaderPass(SanitizeShader));
   const bloom = new UnrealBloomPass(size.clone(), 0.36, 0.5, 0.82);
   composer.addPass(bloom);
   composer.addPass(new OutputPass());
@@ -409,7 +424,7 @@ void main(){
   vec2 r = vec2(uv.x * cs - uv.y * sn, uv.x * sn + uv.y * cs);
   float d = length(uv) * 2.0;
   float n = noise(r * 5.0 + vRot * 3.0) * 0.6 + noise(r * 11.0) * 0.4;
-  float a = smoothstep(1.0, 0.2, d + (n - 0.5) * 0.6) * vAlpha;
+  float a = (1.0 - smoothstep(0.2, 1.0, d + (n - 0.5) * 0.6)) * vAlpha;
   if (a < 0.003) discard;
   float f = 1.0 - exp(-vDepth * vDepth * uFogDensity * uFogDensity);
   vec3 col = mix(vColor * (0.8 + n * 0.4), uFogColor, f);
