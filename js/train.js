@@ -70,10 +70,10 @@ function addHeadcodeLogo(root, model) {
   const tex = new THREE.CanvasTexture(c);
   tex.colorSpace = THREE.SRGBColorSpace;
   tex.anisotropy = 8;
-  const mat = new THREE.MeshBasicMaterial({ map: tex, color: new THREE.Color(1.5, 1.5, 1.5), toneMapped: true });
+  const mat = new THREE.MeshBasicMaterial({ map: tex, color: new THREE.Color(1.5, 1.5, 1.5), toneMapped: true, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 });
   const panel = new THREE.Mesh(new THREE.PlaneGeometry(w, h), mat);
   panel.rotation.y = Math.PI / 2;
-  panel.position.set(box.max.x + 0.004, center.y, center.z);
+  panel.position.set(box.max.x + 0.012, center.y, center.z);
   root.add(panel);
 }
 
@@ -196,7 +196,8 @@ export function buildCoach(service, index) {
   const steel = new THREE.MeshStandardMaterial({ color: 0x6d7378, roughness: 0.35, metalness: 0.85 });
   const add = (geo, mat, x = 0, y = 0, z = 0) => { const m = new THREE.Mesh(geo, mat); m.position.set(x, y, z); root.add(m); return m; };
 
-  add(new THREE.BoxGeometry(20, 2.65, 2.7), body, 0, 2.675, 0);
+  // Body sits 4 cm behind the printed side panels: if the faces were (nearly) coplanar they z-fight and flicker dark at a distance.
+  add(new THREE.BoxGeometry(20, 2.65, 2.62), body, 0, 2.675, 0);
   [1, -1].forEach((s) => {
     const p = new THREE.Mesh(new THREE.PlaneGeometry(20, 2.65), sideMat);
     p.position.set(0, 2.675, s * 1.3515);

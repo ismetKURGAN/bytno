@@ -115,7 +115,7 @@ export function createStage(canvas) {
   renderer.outputColorSpace = THREE.SRGBColorSpace;
 
   const scene = new THREE.Scene();
-  const camera = new THREE.PerspectiveCamera(36, 1, 0.1, 1800);
+  const camera = new THREE.PerspectiveCamera(36, 1, 0.4, 1800);
   scene.fog = new THREE.FogExp2(FOG_COLOR, 0.0046);
 
   const uMoonAz = Math.atan2(MOON_DIR.z, MOON_DIR.x) / (Math.PI * 2) + 0.5;
@@ -193,7 +193,7 @@ export function createStage(canvas) {
     if (!throttled && ft < 100) {
       if (ft > 24) { slow++; fast = 0; } else if (ft < 15) { fast++; slow = Math.max(0, slow - 1); } else slow = Math.max(0, slow - 1);
       if (slow > 45 && pr > 0.75) { pr = Math.max(0.75, pr - 0.25); slow = 0; resize(); }
-      else if (fast > 240 && pr < prMax) { pr = Math.min(prMax, pr + 0.25); fast = 0; resize(); }
+      // never step back up: switching resolution back and forth makes the glow visibly pulse
     }
     composer.render();
   }
@@ -292,7 +292,7 @@ export function glowSprite(color, scale, opacity = 1) {
 
 export function lightPool(radius, color, opacity = 0.5) {
   poolTex ||= radialTexture([[0, 'rgba(255,255,255,0.85)'], [0.45, 'rgba(255,255,255,0.3)'], [1, 'rgba(255,255,255,0)']]);
-  const m = new THREE.Mesh(new THREE.PlaneGeometry(radius * 2, radius * 2), new THREE.MeshBasicMaterial({ map: poolTex, color, blending: THREE.AdditiveBlending, transparent: true, opacity, depthWrite: false, fog: false }));
+  const m = new THREE.Mesh(new THREE.PlaneGeometry(radius * 2, radius * 2), new THREE.MeshBasicMaterial({ map: poolTex, color, blending: THREE.AdditiveBlending, transparent: true, opacity, depthWrite: false, fog: false, polygonOffset: true, polygonOffsetFactor: -4, polygonOffsetUnits: -4 }));
   m.rotation.x = -Math.PI / 2;
   m.position.y = 0.04;
   return m;
