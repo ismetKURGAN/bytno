@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import { SERVICES } from './content.js';
 import { bindLangToggle, getLang, t } from './i18n.js';
-import { createStage, makeMaterials, addGround, addHills, addTrees, addPoles, addLamps, Smoke, Motes, clamp01, smooth, lerp, easeInOut } from './world.js';
+import { createStage, makeMaterials, addGround, addHills, addTrees, addPoles, addLamps, Motes, clamp01, smooth, lerp, easeInOut } from './world.js';
 import { Track, buildTrack } from './track.js';
 import { buildCoach, loadDeltic, loadFonts, LOCO_LEN, COACH_LEN, COUPLE_GAP } from './train.js';
 
@@ -112,9 +112,7 @@ async function boot() {
   const holdS = (k) => off[k + 1];
   const S_END = holdS(N - 1) + 520;
 
-  const smoke = new Smoke(scene, stage);
   const motes = new Motes(scene);
-  const wind = new THREE.Vector3(-0.8, 0, 0.3);
 
   const hitBoxes = coaches.map((c) => c.hit);
   const ray = new THREE.Raycaster();
@@ -275,21 +273,6 @@ async function boot() {
     } else if (!pointer.active) hovered = -1;
     canvas.style.cursor = hovered >= 0 ? 'pointer' : '';
 
-    const speed = Math.abs(v);
-    const heavy = clamp01(acc / 25 + 0.2) * (speed < 40 ? 1 : 0.5);
-    accum += dt * (3.5 + clamp01(speed / 20) * 9 + heavy * 12);
-    while (accum > 1) {
-      accum -= 1;
-      loco.exhaust.forEach((o) => {
-        o.getWorldPosition(tmp);
-        smoke.emit(
-          tmp.x + (Math.random() - 0.5) * 0.4, tmp.y, tmp.z + (Math.random() - 0.5) * 0.4,
-          dir.x * v * 0.3 + (Math.random() - 0.5) * 0.6, 1.8 + Math.random() * 1.2 + heavy * 1.5, dir.z * v * 0.3 + (Math.random() - 0.5) * 0.6,
-          { life: 7 + Math.random() * 3, s0: 0.5 + heavy * 0.3, s1: 5 + Math.random() * 3 + heavy * 2.5, peak: 0.34 + heavy * 0.4, tone: 0 }
-        );
-      });
-    }
-    smoke.update(dt, wind, window.innerHeight, THREE.MathUtils.degToRad(camera.fov));
     motes.update(time, camera.position);
 
     setFade('hero', 1 - smooth(0.04, 0.1, p), -smooth(0.03, 0.1, p) * 40);
