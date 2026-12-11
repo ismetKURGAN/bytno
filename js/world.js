@@ -18,8 +18,12 @@ const SanitizeShader = {
   }`
 };
 
-export const MOON_DIR = new THREE.Vector3(-0.35, 0.42, -0.84).normalize();
-export const FOG_COLOR = 0x0c1820;
+// Night sky: a real photographic horizon band (Poly Haven "Kloppenheim 02", CC0) stitched to a procedural upper sky.
+// The band covers elevation -8..+26 deg and is log-encoded in a JPG (see AGENTS.md) so the moon and the dark field both survive.
+const BAND = { e0: -8, e1: 26, moonU: 0.5989, moonEl: 17.05, A: 64, L: 14.6439125 };
+const moonAz = Math.atan2(-0.84, -0.35);
+export const MOON_DIR = new THREE.Vector3(Math.cos(moonAz) * Math.cos(BAND.moonEl * Math.PI / 180), Math.sin(BAND.moonEl * Math.PI / 180), Math.sin(moonAz) * Math.cos(BAND.moonEl * Math.PI / 180)).normalize();
+export const FOG_COLOR = 0x1a1b16;
 
 const skyVert = `
 varying vec3 vDir;
@@ -30,37 +34,38 @@ void main(){
 }`;
 
 const skyFrag = `
-uniform vec3 uMoonDir; uniform float uMood;
+uniform sampler2D uBand; uniform float uBandOn; uniform float uUOff; uniform float uGain; uniform float uMood;
+uniform float uE0; uniform float uE1; uniform float uA; uniform float uL;
 varying vec3 vDir;
-float hash(vec2 p){ return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
 float hash3(vec3 p){ return fract(sin(dot(p, vec3(127.1, 311.7, 74.7))) * 43758.5453); }
-float noise(vec2 p){ vec2 i = floor(p), f = fract(p); f = f*f*(3.0-2.0*f);
-  return mix(mix(hash(i), hash(i+vec2(1.0,0.0)), f.x), mix(hash(i+vec2(0.0,1.0)), hash(i+vec2(1.0,1.0)), f.x), f.y); }
-float fbm(vec2 p){ float v = 0.0, a = 0.5; for(int i = 0; i < 4; i++){ v += a * noise(p); p *= 2.02; a *= 0.5; } return v; }
+vec3 upper(float h){
+  vec3 c25 = vec3(0.159, 0.190, 0.258), c45 = vec3(0.096, 0.121, 0.174), c60 = vec3(0.077, 0.099, 0.144), zen = vec3(0.050, 0.064, 0.100);
+  vec3 c = mix(c25, c45, smoothstep(0.42, 0.71, h));
+  c = mix(c, c60, smoothstep(0.71, 0.87, h));
+  return mix(c, zen, smoothstep(0.87, 1.0, h));
+}
 void main(){
   vec3 d = normalize(vDir);
   float h = d.y;
-  vec3 zen = vec3(0.004, 0.010, 0.020);
-  vec3 mid = vec3(0.012, 0.032, 0.052);
-  vec3 hor = vec3(0.045, 0.085, 0.105);
-  vec3 col = mix(hor, mid, smoothstep(0.0, 0.2, h));
-  col = mix(col, zen, smoothstep(0.1, 0.85, h));
-  float az = pow(max(dot(normalize(vec3(d.x, 0.0, d.z)), normalize(vec3(0.82, 0.0, 0.57))), 0.0), 5.0);
-  col += vec3(0.22, 0.11, 0.04) * az * exp(-max(h, 0.0) * 11.0) * 0.55;
-  vec3 sp = d * 220.0;
+  float el = degrees(asin(clamp(h, -1.0, 1.0)));
+  vec3 col = upper(max(h, 0.42));
+  // crisp procedural stars above the photo band
+  vec3 sp = d * 260.0;
   vec3 ip = floor(sp);
-  float rs = hash3(ip);
-  float star = step(0.9955, rs) * (1.0 - smoothstep(0.0, 0.35, length(fract(sp) - 0.5))) * smoothstep(0.04, 0.3, h);
-  col += vec3(0.9, 0.95, 1.0) * star * (0.5 + 0.5 * hash3(ip + 3.1));
-  float md = max(dot(d, normalize(uMoonDir)), 0.0);
-  col += vec3(0.75, 0.85, 1.0) * (smoothstep(0.99935, 0.9996, md) * 6.0 + pow(md, 260.0) * 0.5 + pow(md, 24.0) * 0.09);
-  vec2 cp = d.xz / (h + 0.22);
-  float c = fbm(cp * vec2(0.8, 1.7) + vec2(2.0, 5.0));
-  float band = smoothstep(0.02, 0.12, h) * (1.0 - smoothstep(0.32, 0.8, h));
-  float cl = smoothstep(0.46, 0.8, c) * band;
-  col += cl * (vec3(0.02, 0.04, 0.06) + vec3(0.11, 0.15, 0.2) * pow(md, 8.0) * 3.0);
-  col = mix(col, hor * 0.5, 1.0 - smoothstep(-0.1, 0.0, h));
-  col *= mix(1.0, 0.72, uMood);
+  float star = step(0.9965, hash3(ip)) * (1.0 - smoothstep(0.0, 0.32, length(fract(sp) - 0.5)));
+  col += vec3(0.8, 0.86, 1.0) * star * (0.35 + 0.65 * hash3(ip + 3.1)) * 1.6 * smoothstep(uE1 - 4.0, uE1 + 6.0, el);
+  if (uBandOn > 0.5 && el < uE1) {
+    float u = fract(atan(d.z, d.x) / 6.28318530718 + 0.5 + uUOff);
+    float v = clamp((el - uE0) / (uE1 - uE0), 0.0, 1.0);
+    vec3 t = texture2D(uBand, vec2(u, v)).rgb;
+    vec3 band = (exp2(t * uL) - 1.0) / uA;
+    float k = 1.0 - smoothstep(uE1 - 5.0, uE1, el);
+    col = mix(col, band, k);
+  } else if (uBandOn < 0.5) {
+    col = mix(upper(0.42), vec3(0.077, 0.079, 0.049), (1.0 - smoothstep(-0.5, 1.0, el)));
+  }
+  if (el < uE0 + 1.0) col = mix(col, vec3(0.062, 0.0625, 0.036), (1.0 - smoothstep(uE0, uE0 + 1.0, el)));
+  col *= uGain * mix(1.0, 0.75, uMood);
   gl_FragColor = vec4(col, 1.0);
 }`;
 
@@ -91,12 +96,12 @@ export function canvasTex(canvas, { repeat, srgb = true } = {}) {
 
 export function makeMaterials() {
   const ballastTex = canvasTex(noiseCanvas(256, '#2a2d2e', ['#151819', '#3d4244', '#202425'], 900, 0.5, 1.5), { repeat: [1, 1] });
-  const groundTex = canvasTex(noiseCanvas(512, '#1a2023', ['#12171a', '#232b2e', '#1d2721'], 500, 0.4, 6), { repeat: [60, 60] });
+  const groundTex = canvasTex(noiseCanvas(512, '#1d1f17', ['#14160f', '#272a1d', '#1f2418', '#2a2a20'], 900, 0.45, 5), { repeat: [60, 60] });
   return {
     ballast: new THREE.MeshStandardMaterial({ map: ballastTex, roughness: 0.82, side: THREE.DoubleSide }),
     rail: new THREE.MeshStandardMaterial({ color: 0x59595a, roughness: 0.28, metalness: 0.9, side: THREE.DoubleSide }),
     sleeper: new THREE.MeshStandardMaterial({ color: 0x1e1a17, roughness: 0.9 }),
-    ground: new THREE.MeshStandardMaterial({ map: groundTex, roughness: 0.85, metalness: 0, envMapIntensity: 0.3 })
+    ground: new THREE.MeshStandardMaterial({ map: groundTex, color: 0x9a9a90, roughness: 0.95, metalness: 0, envMapIntensity: 0.15 })
   };
 }
 
@@ -113,15 +118,19 @@ export function createStage(canvas) {
   const camera = new THREE.PerspectiveCamera(36, 1, 0.1, 1800);
   scene.fog = new THREE.FogExp2(FOG_COLOR, 0.0046);
 
-  const uniforms = { uMoonDir: { value: MOON_DIR.clone() }, uMood: { value: 0 } };
+  const uMoonAz = Math.atan2(MOON_DIR.z, MOON_DIR.x) / (Math.PI * 2) + 0.5;
+  const uniforms = {
+    uBand: { value: null }, uBandOn: { value: 0 }, uUOff: { value: BAND.moonU - uMoonAz }, uGain: { value: 0.16 }, uMood: { value: 0 },
+    uE0: { value: BAND.e0 }, uE1: { value: BAND.e1 }, uA: { value: BAND.A }, uL: { value: BAND.L }
+  };
   const skyMat = new THREE.ShaderMaterial({ uniforms, vertexShader: skyVert, fragmentShader: skyFrag, side: THREE.BackSide, depthWrite: false, depthTest: false, fog: false });
   const sky = new THREE.Mesh(new THREE.SphereGeometry(1000, 32, 16), skyMat);
   sky.renderOrder = -10;
   sky.frustumCulled = false;
   scene.add(sky);
 
-  const hemi = new THREE.HemisphereLight(0x4a7aa0, 0x0a0d10, 0.85);
-  const moon = new THREE.DirectionalLight(0x8fb4e0, 1.25);
+  const hemi = new THREE.HemisphereLight(0x6f86a6, 0x0d0e0a, 0.7);
+  const moon = new THREE.DirectionalLight(0xc4d2e6, 1.25);
   moon.position.copy(MOON_DIR).multiplyScalar(100);
   const key = new THREE.DirectionalLight(0xffc48a, 0.9);
   key.position.set(40, 30, 60);
@@ -129,8 +138,21 @@ export function createStage(canvas) {
 
   const pm = new THREE.PMREMGenerator(renderer);
   const envScene = new THREE.Scene();
-  envScene.add(new THREE.Mesh(new THREE.SphereGeometry(10, 32, 16), skyMat.clone()));
-  scene.environment = pm.fromScene(envScene).texture;
+  envScene.add(new THREE.Mesh(new THREE.SphereGeometry(10, 32, 16), new THREE.ShaderMaterial({ uniforms, vertexShader: skyVert, fragmentShader: skyFrag, side: THREE.BackSide, depthWrite: false, depthTest: false, fog: false })));
+  const bakeEnv = () => { const old = scene.environment; scene.environment = pm.fromScene(envScene).texture; if (old) old.dispose(); };
+  bakeEnv();
+  const big = renderer.capabilities.maxTextureSize >= 8192 && window.innerWidth >= 900;
+  new THREE.TextureLoader().load(new URL(`../assets/sky/night_band_${big ? '8k' : '4k'}.jpg`, import.meta.url).href, (tex) => {
+    tex.colorSpace = THREE.NoColorSpace;
+    tex.wrapS = THREE.RepeatWrapping;
+    tex.wrapT = THREE.ClampToEdgeWrapping;
+    tex.generateMipmaps = false;
+    tex.minFilter = THREE.LinearFilter;
+    tex.magFilter = THREE.LinearFilter;
+    uniforms.uBand.value = tex;
+    uniforms.uBandOn.value = 1;
+    bakeEnv();
+  });
   scene.environmentIntensity = 1.4;
 
   const size = new THREE.Vector2(window.innerWidth, window.innerHeight);
@@ -187,46 +209,8 @@ export function addGround(scene, mats) {
 }
 
 export function addHills(scene) {
+  // The distant hills and town lights now come from the photographic sky band; keep an empty group for callers.
   const group = new THREE.Group();
-  const layers = [
-    { r: 260, amp: 18, base: 2, color: 0x070d11, f: 6 },
-    { r: 340, amp: 30, base: 4, color: 0x0b1419, f: 4 },
-    { r: 440, amp: 46, base: 6, color: 0x111e26, f: 3 },
-    { r: 560, amp: 70, base: 8, color: 0x182a35, f: 2 }
-  ];
-  layers.forEach((L, li) => {
-    const seg = 260, pos = [];
-    const h = (a) => {
-      let v = 0;
-      for (let k = 1; k <= 4; k++) v += Math.sin(a * L.f * k + li * 3.1 + k * 1.7) / k * (k === 1 ? 1 : 0.55);
-      return L.base + (0.5 + v * 0.3) * L.amp;
-    };
-    for (let i = 0; i < seg; i++) {
-      const a0 = (i / seg) * Math.PI * 2, a1 = ((i + 1) / seg) * Math.PI * 2;
-      const p0 = [Math.cos(a0) * L.r, 0, Math.sin(a0) * L.r], p1 = [Math.cos(a1) * L.r, 0, Math.sin(a1) * L.r];
-      const t0 = [p0[0], h(a0), p0[2]], t1 = [p1[0], h(a1), p1[2]];
-      pos.push(...p0, ...p1, ...t1, ...p0, ...t1, ...t0);
-    }
-    const geo = new THREE.BufferGeometry();
-    geo.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
-    const mesh = new THREE.Mesh(geo, new THREE.MeshBasicMaterial({ color: L.color, side: THREE.DoubleSide }));
-    mesh.position.y = -2;
-    group.add(mesh);
-  });
-
-  const lights = [];
-  let seed = 11;
-  const rnd = () => { seed = (seed * 16807) % 2147483647; return seed / 2147483647; };
-  const center = Math.atan2(0.57, 0.82);
-  for (let i = 0; i < 520; i++) {
-    const a = center + (rnd() - 0.5) * 1.5;
-    const r = 420 + rnd() * 90;
-    lights.push(Math.cos(a) * r, 3 + rnd() * rnd() * 20, Math.sin(a) * r);
-  }
-  const lg = new THREE.BufferGeometry();
-  lg.setAttribute('position', new THREE.Float32BufferAttribute(lights, 3));
-  const lp = new THREE.Points(lg, new THREE.PointsMaterial({ color: 0xffbe78, size: 2.4, sizeAttenuation: false, transparent: true, opacity: 0.85, blending: THREE.AdditiveBlending, depthWrite: false, fog: false }));
-  group.add(lp);
   scene.add(group);
   return group;
 }

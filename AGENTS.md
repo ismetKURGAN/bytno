@@ -15,3 +15,8 @@ Static site, no build step. Serve the folder over HTTP (ES modules need it): `py
 - Coaches are procedural (`js/train.js: buildCoach`), service names are drawn into the body texture.
 - `vendor/addons/` holds the three r170 addons used (GLTFLoader, meshopt decoder, EffectComposer, bloom).
 - Screenshots in headless Chromium are slow (software GL); use a small viewport and `?instant`.
+
+## Sky
+- `assets/sky/night_band_{8k,4k}.jpg`: horizon band (elevation -8..+26 deg) cut from Poly Haven "Kloppenheim 02" (CC0, Greg Zaal), 8K HDR.
+- Log-encoded so moon and dark field both fit in 8 bits: `v = log2(1 + 64x) / log2(1 + 64*400)`, decoded in `js/world.js` sky shader. Above the band the sky is procedural (matched gradient + stars).
+- 8k is used when `maxTextureSize >= 8192` and the window is >= 900px wide, else 4k. `MOON_DIR` is aligned to the photo's moon.
