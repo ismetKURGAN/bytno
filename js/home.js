@@ -1,3 +1,4 @@
+import { createSmoothScroll } from './smooth.js';
 import * as THREE from 'three';
 import { SERVICES } from './content.js';
 import { bindLangToggle, getLang, t } from './i18n.js';
@@ -11,6 +12,7 @@ const $ = (s, r = document) => r.querySelector(s);
 const curtain = $('#curtain');
 const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 const instant = reduced || location.search.includes('instant');
+const lenis = createSmoothScroll();
 const N = SERVICES.length;
 
 function webglOk() {
@@ -139,7 +141,11 @@ async function boot() {
   const W_IN = 0.2, W_OUT = PARADE0;
   const warp = (r) => (r < W_IN ? (r / W_IN) * W_OUT : W_OUT + ((r - W_IN) / (1 - W_IN)) * (1 - W_OUT));
   const unwarp = (p) => (p < W_OUT ? (p / W_OUT) * W_IN : W_IN + ((p - W_OUT) / (1 - W_OUT)) * (1 - W_IN));
-  const goP = (p) => window.scrollTo({ top: unwarp(p) * maxScroll(), behavior: reduced ? 'auto' : 'smooth' });
+  const goP = (p) => {
+    const top = unwarp(p) * maxScroll();
+    if (lenis) lenis.scrollTo(top, { duration: 1.6 });
+    else window.scrollTo({ top, behavior: reduced ? 'auto' : 'smooth' });
+  };
   ttBtns.forEach((b) => b.addEventListener('click', () => goP(holdP(+b.dataset.i))));
   document.querySelectorAll('[data-goto="services"]').forEach((a) => a.addEventListener('click', (e) => { e.preventDefault(); goP(holdP(0)); }));
 
@@ -195,6 +201,7 @@ async function boot() {
   let lastDraw = 0;
   function frame(now) {
     requestAnimationFrame(frame);
+    if (lenis) lenis.raf(now);
     // When nothing is moving (no scroll, no travel, pointer settled) draw at ~30 fps instead of every frame.
     const idle = ready && !travel && Math.abs(target - cur) < 1e-4 && Math.abs(pointer.x - pointer.sx) < 2e-3 && Math.abs(pointer.y - pointer.sy) < 2e-3;
     if (idle && now - lastDraw < 30) return;
@@ -202,7 +209,7 @@ async function boot() {
     const dt = Math.min(0.05, Math.max(0.001, (now - last) / 1000));
     last = now;
     time += dt;
-    cur = instant ? target : cur + (target - cur) * (1 - Math.exp(-dt * 5));
+    cur = instant ? target : cur + (target - cur) * (1 - Math.exp(-dt * (lenis ? 14 : 6)));
     const p = cur;
     const aspect = window.innerWidth / window.innerHeight;
     const S = trainS(p);

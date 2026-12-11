@@ -20,3 +20,7 @@ Static site, no build step. Serve the folder over HTTP (ES modules need it): `py
 - `assets/sky/night_band_{8k,4k}.jpg`: horizon band (elevation -8..+26 deg) cut from Poly Haven "Kloppenheim 02" (CC0, Greg Zaal), 8K HDR.
 - Log-encoded so moon and dark field both fit in 8 bits: `v = log2(1 + 64x) / log2(1 + 64*400)`, decoded in `js/world.js` sky shader. Above the band the sky is procedural (matched gradient + stars).
 - 8k is used when `maxTextureSize >= 8192` and the window is >= 900px wide, else 4k. `MOON_DIR` is aligned to the photo's moon.
+
+## Logo & scrolling
+- Logo: metro-line "B" (two stroked paths + two hollow station rings, 48x48). Same paths live in each page's `<symbol id="logo">`, `favicon.svg` and `js/train.js` (`LOGO_PATHS`, drawn on the loco's headcode panel in place of "1Z51").
+- Smooth scrolling: `vendor/lenis.mjs` (Lenis 1.3, MIT) via `js/smooth.js`, home + service pages only (not contact: Lenis disables iframe pointer events while smoothing). Off with `?instant` or reduced motion.

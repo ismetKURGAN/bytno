@@ -18,6 +18,65 @@ export function loadFonts() {
   return Promise.race([Promise.all(loads), new Promise((r) => setTimeout(r, 2500))]);
 }
 
+// Logo (same paths as the <symbol id="logo"> in the HTML pages, 48x48 box)
+const LOGO_PATHS = ['M13 36.6V7h13l6 6v3l-5 5h-2.6', 'M27 21l8 8v5l-7 7H17.4'];
+export function drawLogo(g, x, y, size, color) {
+  const k = size / 48;
+  g.save();
+  g.translate(x, y);
+  g.scale(k, k);
+  g.strokeStyle = color;
+  g.lineCap = 'round';
+  g.lineJoin = 'round';
+  g.lineWidth = 5;
+  LOGO_PATHS.forEach((d) => g.stroke(new Path2D(d)));
+  g.lineWidth = 2.8;
+  [[20, 21], [13, 41]].forEach(([cx, cy]) => { g.beginPath(); g.arc(cx, cy, 4, 0, Math.PI * 2); g.stroke(); });
+  g.restore();
+}
+
+// Replace the "1Z51" headcode on the cab front with a lit Bytno panel.
+function addHeadcodeLogo(root, model) {
+  let node = null;
+  model.traverse((o) => { if (!node && /IZ51/i.test(o.name)) node = o; });
+  if (!node) return;
+  root.updateMatrixWorld(true);
+  const box = new THREE.Box3().setFromObject(node);
+  node.visible = false;
+  const size = box.getSize(new THREE.Vector3());
+  const center = box.getCenter(new THREE.Vector3());
+  const w = size.z * 1.12, h = Math.max(size.y * 1.25, w * 0.24);
+  const cw = 1024, ch = Math.round(cw * h / w);
+  const c = document.createElement('canvas');
+  c.width = cw; c.height = ch;
+  const g = c.getContext('2d');
+  g.fillStyle = '#050608';
+  g.fillRect(0, 0, cw, ch);
+  // The cab's headcode frame hides the panel edges: keep the content inside the central ~80%.
+  const draw = (k) => {
+    const m = ch * 0.9 * k, gap = ch * 0.2 * k, spacing = ch * 0.07 * k;
+    g.font = `700 ${Math.round(ch * 0.7 * k)}px ${LABEL}`;
+    const tw = [...'BYTNO'].reduce((acc, l) => acc + g.measureText(l).width + spacing, -spacing);
+    return { m, gap, spacing, tw, total: m + gap + tw };
+  };
+  let k = 1, L = draw(k);
+  if (L.total > cw * 0.8) { k = (cw * 0.8) / L.total; L = draw(k); }
+  g.textBaseline = 'middle';
+  let x = (cw - L.total) / 2;
+  drawLogo(g, x, (ch - L.m) / 2, L.m, '#f0c063');
+  x += L.m + L.gap;
+  g.fillStyle = '#f6ecd8';
+  for (const l of 'BYTNO') { g.fillText(l, x, ch / 2 + ch * 0.03 * k); x += g.measureText(l).width + L.spacing; }
+  const tex = new THREE.CanvasTexture(c);
+  tex.colorSpace = THREE.SRGBColorSpace;
+  tex.anisotropy = 8;
+  const mat = new THREE.MeshBasicMaterial({ map: tex, color: new THREE.Color(1.5, 1.5, 1.5), toneMapped: true });
+  const panel = new THREE.Mesh(new THREE.PlaneGeometry(w, h), mat);
+  panel.rotation.y = Math.PI / 2;
+  panel.position.set(box.max.x + 0.004, center.y, center.z);
+  root.add(panel);
+}
+
 export async function loadDeltic(url) {
   const loader = new GLTFLoader();
   loader.setMeshoptDecoder(MeshoptDecoder);
@@ -37,6 +96,7 @@ export async function loadDeltic(url) {
   });
   const root = new THREE.Group();
   root.add(model);
+  addHeadcodeLogo(root, model);
 
   const spots = [];
   [-0.78, 0.78].forEach((z) => {

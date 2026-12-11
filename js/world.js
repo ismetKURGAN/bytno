@@ -299,26 +299,43 @@ export function lightPool(radius, color, opacity = 0.5) {
 }
 
 export function addLamps(scene, { x0, x1, z, step = 48, side = 1 }) {
+  // Slim graphite street lamp: plinth, tapered pole, curved arm and a flat LED head with a warm lens.
   const group = new THREE.Group();
-  const metal = new THREE.MeshStandardMaterial({ color: 0x15191c, roughness: 0.6, metalness: 0.6 });
-  const lampMat = new THREE.MeshBasicMaterial({ color: 0xffc27a });
-  const spots = [];
+  const metal = new THREE.MeshStandardMaterial({ color: 0x252a2e, roughness: 0.42, metalness: 0.75, envMapIntensity: 0.8 });
+  const lensMat = new THREE.MeshBasicMaterial({ color: new THREE.Color(0xffd6a0).multiplyScalar(2.2), side: THREE.DoubleSide });
+  const H = 8.2, reach = 2.3 * -side;
+  const plinth = new THREE.CylinderGeometry(0.2, 0.26, 0.7, 16).translate(0, 0.35, 0);
+  const collar = new THREE.CylinderGeometry(0.15, 0.2, 0.12, 16).translate(0, 0.76, 0);
+  const pole = new THREE.CylinderGeometry(0.065, 0.12, H - 0.8, 16).translate(0, 0.8 + (H - 0.8) / 2, 0);
+  const curve = new THREE.CubicBezierCurve3(
+    new THREE.Vector3(0, H - 0.05, 0), new THREE.Vector3(0, H + 0.55, 0),
+    new THREE.Vector3(0, H + 0.62, reach * 0.45), new THREE.Vector3(0, H + 0.5, reach * 0.9)
+  );
+  const arm = new THREE.TubeGeometry(curve, 24, 0.045, 10, false);
+  const headGeo = new THREE.CapsuleGeometry(0.17, 0.85, 6, 16);
+  headGeo.rotateX(Math.PI / 2);
+  headGeo.scale(0.95, 0.4, 1);
+  headGeo.rotateX(-Math.sign(reach) * 0.08);
+  headGeo.translate(0, H + 0.48, reach * 1.15);
+  const lensGeo = new THREE.CircleGeometry(0.5, 32);
+  lensGeo.rotateX(Math.PI / 2);
+  lensGeo.scale(0.26, 1, 0.7);
+  lensGeo.translate(0, H + 0.41, reach * 1.17);
   for (let x = x0; x <= x1; x += step) {
     const g = new THREE.Group();
     g.position.set(x, 0, z);
-    const pole = new THREE.Mesh(new THREE.CylinderGeometry(0.1, 0.16, 9, 8).translate(0, 4.5, 0), metal);
-    const arm = new THREE.Mesh(new THREE.BoxGeometry(0.1, 0.1, 2.2).translate(0, 9, -side * 1.0), metal);
-    const head = new THREE.Mesh(new THREE.BoxGeometry(0.7, 0.14, 0.34).translate(0, 8.92, -side * 2.1), metal);
-    const lens = new THREE.Mesh(new THREE.BoxGeometry(0.55, 0.04, 0.26).translate(0, 8.83, -side * 2.1), lampMat);
-    const glow = glowSprite(0xffb066, 3.2, 0.8);
-    glow.position.set(0, 8.7, -side * 2.1);
-    const pool = lightPool(9, 0xffa850, 0.32);
-    pool.position.set(0, 0.05, -side * 2.1);
-    const cone = makeBeam(9, 5.2, 0xffb068, 0.035, true);
-    cone.position.set(0, 8.85, -side * 2.1);
-    g.add(pole, arm, head, lens, glow, pool, cone);
+    [plinth, collar, pole, arm, headGeo].forEach((geo) => g.add(new THREE.Mesh(geo, metal)));
+    g.add(new THREE.Mesh(lensGeo, lensMat));
+    const glow = glowSprite(0xffd2a0, 1.5, 0.6);
+    glow.position.set(0, H + 0.32, reach * 1.17);
+    const halo = glowSprite(0xffc890, 6, 0.07);
+    halo.position.copy(glow.position);
+    const pool = lightPool(7.5, 0xffc27a, 0.24);
+    pool.position.set(0, 0.05, reach * 1.17);
+    const cone = makeBeam(H, 4.2, 0xffd0a0, 0.016, true);
+    cone.position.set(0, H + 0.38, reach * 1.17);
+    g.add(glow, halo, pool, cone);
     group.add(g);
-    spots.push(g);
   }
   scene.add(group);
   return group;

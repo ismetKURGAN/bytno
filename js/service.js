@@ -1,3 +1,4 @@
+import { createSmoothScroll } from './smooth.js';
 import * as THREE from 'three';
 import { SERVICES } from './content.js';
 import { bindLangToggle, getLang, t } from './i18n.js';
@@ -11,6 +12,7 @@ const $ = (s, r = document) => r.querySelector(s);
 const curtain = $('#curtain');
 const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 const instant = reduced || location.search.includes('instant');
+const lenis = createSmoothScroll();
 const slug = document.body.dataset.slug;
 const index = Math.max(0, SERVICES.findIndex((s) => s.slug === slug));
 const service = SERVICES[index];
@@ -181,12 +183,13 @@ async function boot() {
   let lastDraw = 0;
   function frame(now) {
     requestAnimationFrame(frame);
+    if (lenis) lenis.raf(now);
     const idle = firstDone && Math.abs(target - cur) < 1e-4;
     if (idle && now - lastDraw < 30) return;
     lastDraw = now;
     const dt = Math.min(0.05, Math.max(0.001, (now - last) / 1000));
     last = now; time += dt;
-    cur = instant ? target : cur + (target - cur) * (1 - Math.exp(-dt * 5));
+    cur = instant ? target : cur + (target - cur) * (1 - Math.exp(-dt * (lenis ? 14 : 6)));
     const p = cur;
     const W = window.innerWidth, H = window.innerHeight, aspect = W / H;
 
