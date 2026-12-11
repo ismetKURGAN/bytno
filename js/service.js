@@ -1,4 +1,4 @@
-import { createSmoothScroll } from './smooth.js';
+import { createSmoothScroll, enableDragScroll } from './smooth.js';
 import * as THREE from 'three';
 import { SERVICES } from './content.js';
 import { bindLangToggle, getLang, t } from './i18n.js';
@@ -13,6 +13,7 @@ const curtain = $('#curtain');
 const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 const instant = reduced || location.search.includes('instant');
 const lenis = createSmoothScroll();
+enableDragScroll(lenis);
 const slug = document.body.dataset.slug;
 const index = Math.max(0, SERVICES.findIndex((s) => s.slug === slug));
 const service = SERVICES[index];

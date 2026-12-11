@@ -1,4 +1,4 @@
-import { createSmoothScroll } from './smooth.js';
+import { createSmoothScroll, enableDragScroll } from './smooth.js';
 import * as THREE from 'three';
 import { SERVICES } from './content.js';
 import { bindLangToggle, getLang, t } from './i18n.js';
@@ -135,7 +135,8 @@ async function boot() {
   });
 
   const START_P = 0.1, PARADE0 = 0.3, PARADE_LEN = 0.58, EXIT_P = 0.9;
-  const holdP = (i) => PARADE0 + PARADE_LEN * ((i + 0.25) / N);
+  const HOLD = 0.18; // share of each wagon's scroll where the train stands still
+  const holdP = (i) => PARADE0 + PARADE_LEN * ((i + HOLD / 2) / N);
   const maxScroll = () => Math.max(1, document.documentElement.scrollHeight - window.innerHeight);
   // The departure (train sliding in + camera orbit) used the first 30% of the scroll; compress it into the first 20%.
   const W_IN = 0.2, W_OUT = PARADE0;
@@ -155,7 +156,7 @@ async function boot() {
       const tt = clamp01((p - PARADE0) / PARADE_LEN) * N;
       const j = Math.min(Math.floor(tt), N - 1);
       if (j >= N - 1) return holdS(N - 1);
-      return holdS(j) + (holdS(j + 1) - holdS(j)) * smooth(0.5, 1.0, tt - j);
+      return holdS(j) + (holdS(j + 1) - holdS(j)) * smooth(HOLD, 1.0, tt - j);
     }
     const q = clamp01((p - EXIT_P) / (1 - EXIT_P));
     return holdS(N - 1) + (S_END - holdS(N - 1)) * Math.pow(q, 2.1);
@@ -167,7 +168,8 @@ async function boot() {
     mouse.set(pointer.x, -pointer.y);
     pointer.active = e.pointerType === 'mouse';
   }, { passive: true });
-  canvas.addEventListener('click', () => { if (hovered >= 0 && !travel) startTravel(hovered); });
+  canvas.addEventListener('click', () => { if (dragScroll.justDragged()) return; if (hovered >= 0 && !travel) startTravel(hovered); });
+  const dragScroll = enableDragScroll(lenis);
   document.querySelectorAll('.wagon-card .btn').forEach((a, i) => a.addEventListener('click', (e) => { e.preventDefault(); startTravel(i); }));
 
   function startTravel(i) {
