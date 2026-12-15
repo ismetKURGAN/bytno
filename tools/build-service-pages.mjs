@@ -1,10 +1,30 @@
-// Regenerates services/<slug>.html from homepage.html. Run after editing homepage.html or service texts:
+// Stamps cache-busting versions into homepage.html and regenerates services/<slug>.html from it.
+// Run after ANY change to homepage.html, js/ or css/:
 //   node tools/build-service-pages.mjs
 // Each service page is the same single-page experience, opened directly on that wagon (body[data-service]).
-import { readFileSync, writeFileSync } from 'node:fs';
+import { readFileSync, writeFileSync, readdirSync } from 'node:fs';
+import { createHash } from 'node:crypto';
 import { SERVICES } from '../js/content.js';
 
-const home = readFileSync(new URL('../homepage.html', import.meta.url), 'utf8');
+// 1) Cache-busting: stamp a content hash of js/ + css/ into homepage.html (stylesheet, entry script and an
+//    import-map entry per module) so browsers never mix a fresh page with old cached scripts.
+const root = new URL('../', import.meta.url);
+const jsFiles = readdirSync(new URL('js/', root)).filter((f) => f.endsWith('.js')).sort();
+const hash = createHash('sha1');
+for (const f of jsFiles) hash.update(readFileSync(new URL('js/' + f, root)));
+hash.update(readFileSync(new URL('css/site.css', root)));
+const v = hash.digest('hex').slice(0, 8);
+let home = readFileSync(new URL('homepage.html', root), 'utf8');
+const imports = { three: './vendor/three.module.min.js', 'three/addons/': './vendor/addons/' };
+for (const f of jsFiles) imports['./js/' + f] = `./js/${f}?v=${v}`;
+home = home
+  .replace(/<script type="importmap">[^<]*<\/script>/, `<script type="importmap">${JSON.stringify({ imports })}</script>`)
+  .replace(/href="css\/site\.css(\?v=[^"]*)?"/, `href="css/site.css?v=${v}"`)
+  .replace(/src="js\/home\.js(\?v=[^"]*)?"/, `src="js/home.js?v=${v}"`);
+writeFileSync(new URL('homepage.html', root), home);
+console.log('homepage.html stamped v=' + v);
+
+// 2) Service pages
 const esc = (s) => s.replace(/&/g, '&amp;').replace(/"/g, '&quot;').replace(/</g, '&lt;');
 
 for (const s of SERVICES) {
