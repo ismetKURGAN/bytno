@@ -14,6 +14,7 @@ const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 const instant = reduced || location.search.includes('instant');
 const lenis = createSmoothScroll();
 const N = SERVICES.length;
+let activeSvc = -1; // index of the service wagon being viewed, -1 on the main line
 
 function webglOk() {
   try {
@@ -45,11 +46,37 @@ function buildDom() {
   fillTexts();
 }
 
+function setHeadTexts() {
+  const lang = getLang();
+  const d = activeSvc >= 0 ? SERVICES[activeSvc][lang] : null;
+  document.title = d ? `${d.name} — Bytno` : t('homeTitle');
+  const md = document.querySelector('meta[name="description"]');
+  if (md) md.content = d ? d.lead : t('homeDesc');
+}
+
+function fillSvcTexts() {
+  if (activeSvc < 0) return;
+  const lang = getLang(), d = SERVICES[activeSvc][lang];
+  $('#svcKicker').textContent = `${String(activeSvc + 1).padStart(2, '0')} / ${String(N).padStart(2, '0')} — ${d.tag}`;
+  $('#svcName').textContent = d.name;
+  $('#svcLead').textContent = d.lead;
+  document.querySelectorAll('.svc-point').forEach((el, k) => { $('h2', el).textContent = d.points[k]?.h || ''; $('p', el).textContent = d.points[k]?.p || ''; });
+  const others = $('#svcOthers');
+  others.innerHTML = '';
+  SERVICES.forEach((s, j) => {
+    if (j === activeSvc) return;
+    const a = document.createElement('a');
+    a.href = `services/${s.slug}.html`;
+    a.dataset.svcGo = j;
+    a.textContent = s[lang].name;
+    others.appendChild(a);
+  });
+  setHeadTexts();
+}
+
 function fillTexts() {
   const lang = getLang();
-  document.title = t('homeTitle');
-  const md = document.querySelector('meta[name="description"]');
-  if (md) md.content = t('homeDesc');
+  setHeadTexts();
   document.querySelectorAll('.wagon-card').forEach((card) => {
     const i = +card.dataset.i, d = SERVICES[i][lang];
     $('.num', card).textContent = `${String(i + 1).padStart(2, '0')} / ${String(N).padStart(2, '0')} — ${d.tag}`;
@@ -62,7 +89,7 @@ function fillTexts() {
 }
 
 buildDom();
-window.addEventListener('langchange', fillTexts);
+window.addEventListener('langchange', () => { fillTexts(); fillSvcTexts(); });
 
 if (!webglOk()) {
   document.body.classList.add('no-gl');
@@ -121,7 +148,6 @@ async function boot() {
   const mouse = new THREE.Vector2(9, 9);
   const pointer = { x: 0, y: 0, sx: 0, sy: 0, active: false };
   let hovered = -1;
-  let travel = null;
 
   const cardEls = [...document.querySelectorAll('.wagon-card')];
   const ttBtns = [...document.querySelectorAll('#timetable button')];
@@ -168,71 +194,128 @@ async function boot() {
     mouse.set(pointer.x, -pointer.y);
     pointer.active = e.pointerType === 'mouse';
   }, { passive: true });
-  canvas.addEventListener('click', () => { if (dragScroll.justDragged()) return; if (hovered >= 0 && !travel) startTravel(hovered); });
-  const dragScroll = enableDragScroll(lenis);
-  document.querySelectorAll('.wagon-card .btn').forEach((a, i) => a.addEventListener('click', (e) => { e.preventDefault(); startTravel(i); }));
 
-  function startTravel(i) {
-    const from = new THREE.Vector3().copy(camera.position);
-    const look = new THREE.Vector3();
-    camera.getWorldDirection(look);
-    travel = { i, t0: performance.now(), from, tgt0: from.clone().addScaledVector(look, 20), fov0: camera.fov, done: false, slug: SERVICES[i].slug };
-    document.documentElement.style.overflow = 'hidden';
-    try { sessionStorage.setItem('bytno-arrive', SERVICES[i].slug); } catch {}
+  // ---------- Service view: the chosen wagon (and those behind it) is uncoupled, the rest of the train
+  // drives on, and the details are read beside the wagon. The URL changes (services/<slug>.html) but the
+  // page never reloads. Loading services/<slug>.html directly starts here too (generated copy of this page).
+  const SVC_IN = 3.2, SVC_OUT = 3.0, SVC_RUN = 60; // seconds in, seconds out, metres the wagon rolls while reading
+  const STORY_H = getComputedStyle(document.body).getPropertyValue('--story-h').trim() || '1150vh';
+  const svcItems = [...document.querySelectorAll('.svc-item')];
+  const svcDots = [...document.querySelectorAll('#svcSteps i')];
+  const svcEl = $('#svc'), svcCue = $('#svcCue');
+  const html = document.documentElement;
+  let mode = 'story'; // story | toSvc | svc | toStory
+  let sv = null;
+  let lastS = 0;
+  const lastTgt = new THREE.Vector3();
+  const urlFor = (i) => new URL(i >= 0 ? `services/${SERVICES[i].slug}.html` : 'homepage.html', document.baseURI).href;
+  const svcFromUrl = () => { const m = location.pathname.match(/services\/([\w-]+)\.html$/); return m ? SERVICES.findIndex((s) => s.slug === m[1]) : -1; };
+
+  function lockScroll(on) {
+    if (lenis) { if (on) lenis.stop(); else lenis.start(); } else html.style.overflow = on ? 'hidden' : '';
+  }
+  function setScrollSpace(kind, yFn) {
+    document.body.style.setProperty('--story-h', kind === 'svc' ? '640vh' : STORY_H);
+    const y = yFn();
+    if (lenis) { lenis.resize(); lenis.scrollTo(y, { immediate: true, force: true }); } else window.scrollTo(0, y);
   }
 
-  window.addEventListener('pageshow', (e) => {
-    if (e.persisted) {
-      travel = null;
-      document.documentElement.style.overflow = '';
-      curtain.classList.remove('is-cover');
-      curtain.classList.add('is-clear');
-    }
+  function enterSvc(i, { push = true } = {}) {
+    if (mode !== 'story') return;
+    if (push) history.pushState({ fromStory: true }, '', urlFor(i));
+    activeSvc = i;
+    fillSvcTexts();
+    sv = { i, t0: performance.now(), S0: lastS, front: lastS, frontV: 0, rear: lastS, q: 0, qs: 0, storyP: holdP(i),
+      from: { pos: camera.position.clone(), tgt: lastTgt.clone(), fov: camera.fov } };
+    mode = 'toSvc';
+    hovered = -1;
+    lockScroll(true);
+    html.classList.add('in-svc');
+  }
+
+  function leaveSvc({ push = true, replace = false, then = null } = {}) {
+    if (mode !== 'svc') return;
+    if (replace) history.replaceState({}, '', urlFor(-1));
+    else if (push) history.pushState({}, '', urlFor(-1));
+    mode = 'toStory';
+    Object.assign(sv, { t0: performance.now(), rear0: sv.rear, then, from: { pos: camera.position.clone(), tgt: lastTgt.clone(), fov: camera.fov } });
+    html.classList.remove('svc-ready');
+    svcEl.setAttribute('aria-hidden', 'true');
+    lockScroll(true);
+    setScrollSpace('story', () => unwarp(sv.storyP) * maxScroll());
+    cur = target = sv.storyP;
+  }
+
+  function goToSvc(j) {
+    // From one service straight to another: back onto the main line, roll to wagon j, uncouple it.
+    leaveSvc({ replace: true, then: () => {
+      const top = unwarp(holdP(j)) * maxScroll();
+      if (lenis) lenis.scrollTo(top, { duration: 1.4, onComplete: () => enterSvc(j) });
+      else { window.scrollTo(0, top); readScroll(); cur = target; enterSvc(j); }
+    } });
+  }
+
+  function syncWithUrl() {
+    const i = svcFromUrl();
+    if (mode === 'story' && i >= 0) {
+      setScrollSpace('story', () => unwarp(holdP(i)) * maxScroll());
+      cur = target = holdP(i);
+      lastS = trainS(cur);
+      enterSvc(i, { push: false });
+    } else if (mode === 'svc' && i < 0) leaveSvc({ push: false });
+    else if (mode === 'svc' && i !== sv.i) leaveSvc({ push: false, then: () => syncWithUrl() });
+  }
+  window.addEventListener('popstate', () => { if (mode === 'story' || mode === 'svc') syncWithUrl(); });
+
+  const backFromSvc = () => {
+    if (mode !== 'svc') return;
+    if (history.state && history.state.fromStory) history.back();
+    else leaveSvc();
+  };
+  document.addEventListener('click', (e) => {
+    const back = e.target.closest('[data-svc-back]');
+    if (back && mode !== 'story') { e.preventDefault(); backFromSvc(); return; }
+    const go = e.target.closest('[data-svc-go]');
+    if (go && mode === 'svc') { e.preventDefault(); goToSvc(+go.dataset.svcGo); }
   });
+  window.addEventListener('keydown', (e) => { if (e.key === 'Escape') backFromSvc(); });
+
+  canvas.addEventListener('click', () => { if (dragScroll.justDragged()) return; if (hovered >= 0 && mode === 'story') enterSvc(hovered); });
+  const dragScroll = enableDragScroll(lenis);
+  document.querySelectorAll('.wagon-card .btn').forEach((a, i) => a.addEventListener('click', (e) => { e.preventDefault(); enterSvc(i); }));
 
   const tmp = new THREE.Vector3(), tmp2 = new THREE.Vector3();
   const pos = new THREE.Vector3(), dir = new THREE.Vector3();
   const camPos = new THREE.Vector3(), camTgt = new THREE.Vector3(), pivot = new THREE.Vector3();
-  let cur = 0, target = 0, prevS = 0, prevV = 0, accum = 0, last = performance.now(), time = 0, ready = false;
-  const readScroll = () => { target = warp(clamp01(window.scrollY / maxScroll())); };
+  const svcPos = new THREE.Vector3(), svcTgt = new THREE.Vector3();
+  let camFov = 34;
+  let cur = 0, target = 0, last = performance.now(), time = 0, ready = false;
+  const readScroll = () => {
+    const r = clamp01(window.scrollY / maxScroll());
+    if (mode === 'svc') sv.q = r;
+    else if (mode === 'story') target = warp(r);
+  };
   window.addEventListener('scroll', readScroll, { passive: true });
   window.addEventListener('resize', () => stage.resize());
-  readScroll();
-  cur = target;
 
-  let lastDraw = 0;
-  function frame(now) {
-    requestAnimationFrame(frame);
-    if (lenis) lenis.raf(now);
-    // When nothing is moving (no scroll, no travel, pointer settled) draw at ~30 fps instead of every frame.
-    const idle = ready && !travel && Math.abs(target - cur) < 1e-4 && Math.abs(pointer.x - pointer.sx) < 2e-3 && Math.abs(pointer.y - pointer.sy) < 2e-3;
-    if (idle && now - lastDraw < 30) return;
-    lastDraw = now;
-    const dt = Math.min(0.05, Math.max(0.001, (now - last) / 1000));
-    last = now;
-    time += dt;
-    cur = instant ? target : cur + (target - cur) * (1 - Math.exp(-dt * (lenis ? 14 : 6)));
-    const p = cur;
-    const aspect = window.innerWidth / window.innerHeight;
-    const S = trainS(p);
-    const v = (S - prevS) / dt;
-    const acc = (v - prevV) / dt;
-    prevS = S;
-    prevV = v;
+  // Direct load of services/<slug>.html: start already uncoupled, the rest of the train long gone.
+  const bootSvc = document.body.dataset.service ? SERVICES.findIndex((s) => s.slug === document.body.dataset.service) : -1;
+  if (bootSvc >= 0) {
+    activeSvc = bootSvc;
+    fillSvcTexts();
+    const H = holdS(bootSvc);
+    sv = { i: bootSvc, front: H + 600, frontV: 45, rear: H, q: 0, qs: 0, storyP: holdP(bootSvc) };
+    mode = 'svc';
+    cur = target = sv.storyP;
+    html.classList.add('in-svc', 'svc-ready');
+    svcEl.setAttribute('aria-hidden', 'false');
+    setScrollSpace('svc', () => 0);
+  } else {
+    readScroll();
+    cur = target;
+  }
 
-    track.place(loco.root, S + OFF);
-    track.at(S + OFF, pos, dir);
-
-    const act = new Array(N);
-    coaches.forEach((c, i) => {
-      const d = S - off[i + 1];
-      track.place(c.root, d + OFF);
-      c.setPhi(d);
-      act[i] = clamp01(1.7 - 4 * Math.abs(d) / COACH_LEN);
-    });
-
-    stage.setMood(smooth(0.5, 1, p));
-
+  function storyCamera(p, S, aspect) {
     const orbit = easeInOut(clamp01((p - 0.06) / 0.16));
     const theta = orbit * Math.PI / 2;
     const w = smooth(0.1, 0.26, p);
@@ -243,68 +326,193 @@ async function boot() {
     const camY = lerp(1.5, 1.7, orbit) + endK * 1.4;
     camPos.set(pivot.x + Rc * Math.cos(theta), camY, pivot.z + Rc * Math.sin(theta) + (1 - orbit) * 1.2);
     camTgt.set(pivot.x + (1 - orbit) * 4, pivot.y - (1 - orbit) * 0.2, 0);
-    pointer.sx += (pointer.x - pointer.sx) * 0.04;
-    pointer.sy += (pointer.y - pointer.sy) * 0.04;
     const sway = instant ? 0 : 1;
     camPos.x += pointer.sx * 0.9 * sway * orbit;
     camPos.z += pointer.sx * 0.9 * sway * (1 - orbit);
     camPos.y += -pointer.sy * 0.35 * sway;
-    camera.fov = lerp(34, 30, orbit);
+    camFov = lerp(34, 30, orbit);
+  }
 
-    if (travel) {
-      const k = clamp01((now - travel.t0) / 1200);
-      const e = easeInOut(k);
-      coaches[travel.i].root.getWorldPosition(tmp);
-      tmp.y += 2.6;
-      tmp2.copy(tmp).add(new THREE.Vector3(0, 0.6, 15));
-      camPos.lerpVectors(travel.from, tmp2, e);
-      camTgt.lerpVectors(travel.tgt0, tmp, e);
-      camera.fov = lerp(travel.fov0, 24, e);
-      if (k > 0.55 && !travel.cover) { travel.cover = true; curtain.classList.remove('is-clear'); curtain.classList.add('is-cover'); }
-      if (k >= 1 && !travel.done) { travel.done = true; location.href = `services/${travel.slug}.html`; }
+  function svcCamera(Sr, aspect) {
+    // The wagon fills the left of the frame (its tail runs off the left edge); text sits on the right.
+    track.at(Sr - off[sv.i + 1] + OFF, pos, dir);
+    const sway = instant ? 0 : 1;
+    if (aspect >= 1) {
+      // Framed so the wagon's name sits near the left edge and its front end stops at mid-screen.
+      const zoom = Math.max(1, 1.78 / aspect);
+      svcPos.set(pos.x, 3.8 + pointer.sy * -0.25 * sway, pos.z + 25 * zoom);
+      svcTgt.set(pos.x + 9.15 * zoom + pointer.sx * 0.6 * sway, 3.0, pos.z);
+    } else {
+      // phones: wagon in the upper half, text below
+      svcPos.set(pos.x + 4, 5.2, pos.z + 30 / Math.max(0.55, aspect * 1.25));
+      svcTgt.set(pos.x + 3.5, -1.2, pos.z);
     }
+  }
 
+  let lastDraw = 0;
+  function frame(now) {
+    requestAnimationFrame(frame);
+    if (lenis) lenis.raf(now);
+    // When nothing is moving draw at ~30 fps instead of every frame.
+    const settled = Math.abs(pointer.x - pointer.sx) < 2e-3 && Math.abs(pointer.y - pointer.sy) < 2e-3;
+    const idle = ready && settled && ((mode === 'story' && Math.abs(target - cur) < 1e-4) || (mode === 'svc' && Math.abs(sv.q - sv.qs) < 1e-4 && sv.front - sv.rear > 300));
+    if (idle && now - lastDraw < 30) return;
+    lastDraw = now;
+    const dt = Math.min(0.05, Math.max(0.001, (now - last) / 1000));
+    last = now;
+    time += dt;
+    const aspect = window.innerWidth / window.innerHeight;
+    pointer.sx += (pointer.x - pointer.sx) * 0.04;
+    pointer.sy += (pointer.y - pointer.sy) * 0.04;
+
+    let p, Sf, Sr, splitAt = N, kOut = 0;
+    if (mode === 'story') {
+      cur = instant ? target : cur + (target - cur) * (1 - Math.exp(-dt * (lenis ? 14 : 6)));
+      p = cur;
+      Sf = Sr = trainS(p);
+    } else {
+      p = sv.storyP;
+      splitAt = sv.i;
+      const H = holdS(sv.i);
+      if (mode === 'toSvc' || mode === 'svc') {
+        const kk = (now - (sv.t0 || 0)) / 1000;
+        if (mode === 'toSvc') sv.rear = lerp(sv.S0, H, easeInOut(clamp01(kk / 1.6)));
+        else {
+          sv.qs = instant ? sv.q : sv.qs + (sv.q - sv.qs) * (1 - Math.exp(-dt * 5));
+          sv.rear = H + SVC_RUN * sv.qs;
+        }
+        if (mode === 'svc' || kk > 0.35) sv.frontV = Math.min(45, sv.frontV + 11 * dt);
+        sv.front = Math.min(880, Math.max(sv.front + sv.frontV * dt, sv.rear));
+        if (mode === 'toSvc' && kk >= SVC_IN) {
+          mode = 'svc';
+          sv.q = sv.qs = 0;
+          setScrollSpace('svc', () => 0);
+          lockScroll(false);
+          html.classList.add('svc-ready');
+          svcEl.setAttribute('aria-hidden', 'false');
+          if (svcFromUrl() !== sv.i) syncWithUrl(); // back/forward pressed during the animation
+        }
+      } else if (mode === 'toStory') {
+        kOut = clamp01((now - sv.t0) / 1000 / SVC_OUT);
+        sv.rear = lerp(sv.rear0, H, easeInOut(clamp01(kOut / 0.6)));
+        sv.front = Math.max(sv.rear, H + 130 * Math.pow(1 - kOut, 3));
+        if (kOut > 0.72) html.classList.remove('in-svc');
+        if (kOut >= 1) {
+          mode = 'story';
+          activeSvc = -1;
+          setHeadTexts();
+          html.classList.remove('in-svc');
+          lockScroll(false);
+          const then = sv.then;
+          sv = null;
+          readScroll();
+          cur = target;
+          if (then) then();
+          else syncWithUrl();
+        }
+      }
+      Sf = sv ? sv.front : H;
+      Sr = sv ? sv.rear : H;
+    }
+    const S = Sf;
+    lastS = Sr;
+
+    const frontGone = Sf - Sr > 300;
+    loco.root.visible = !frontGone;
+    track.place(loco.root, Sf + OFF);
+    track.at(Sf + OFF, pos, dir);
+
+    const act = new Array(N);
+    coaches.forEach((c, i) => {
+      const own = i < splitAt ? Sf : Sr;
+      const d = own - off[i + 1];
+      c.root.visible = !(i < splitAt && frontGone);
+      track.place(c.root, d + OFF);
+      c.setPhi(d);
+      act[i] = mode === 'story' ? clamp01(1.7 - 4 * Math.abs(d) / COACH_LEN) : 0;
+    });
+
+    stage.setMood(smooth(0.5, 1, p));
+
+    // camera
+    storyCamera(p, mode === 'story' ? S : holdS(sv ? sv.i : 0), aspect);
+    if (mode !== 'story' && sv) {
+      svcCamera(Sr, aspect);
+      if (mode === 'toSvc') {
+        const e = easeInOut(clamp01(((now - sv.t0) / 1000 - 0.25) / (SVC_IN - 0.25)));
+        camPos.lerpVectors(sv.from.pos, svcPos, e);
+        camTgt.lerpVectors(sv.from.tgt, svcTgt, e);
+        camFov = lerp(sv.from.fov, 30, e);
+      } else if (mode === 'svc') {
+        camPos.copy(svcPos); camTgt.copy(svcTgt); camFov = 30;
+      } else {
+        const e = easeInOut(kOut);
+        camPos.lerpVectors(sv.from.pos, camPos, e);
+        camTgt.lerpVectors(sv.from.tgt, camTgt, e);
+        camFov = lerp(sv.from.fov, camFov, e);
+      }
+    }
+    camera.fov = camFov;
     camera.position.copy(camPos);
     camera.lookAt(camTgt);
+    lastTgt.copy(camTgt);
     camera.updateProjectionMatrix();
     stage.sky.position.copy(camera.position);
     hills.position.set(camera.position.x, 0, camera.position.z);
 
     const beamK = 1 - smooth(0.9, 0.99, p) * 0.3;
     loco.spots.forEach((s) => { s.intensity = 500 * beamK; });
-    loco.beams.visible = true;
+    loco.beams.visible = !frontGone;
 
-    if (pointer.active && !travel) {
+    if (pointer.active && mode === 'story') {
       ray.setFromCamera(mouse, camera);
       const hits = ray.intersectObjects(hitBoxes, false);
       const idx = hits.length ? hitBoxes.indexOf(hits[0].object) : -1;
       hovered = idx >= 0 && act[idx] > 0.35 ? idx : -1;
-    } else if (!pointer.active) hovered = -1;
+    } else hovered = -1;
     canvas.style.cursor = hovered >= 0 ? 'pointer' : '';
 
     motes.update(time, camera.position);
 
-    setFade('hero', 1 - smooth(0.04, 0.1, p), -smooth(0.03, 0.1, p) * 40);
-    setFade('cue', 1 - smooth(0.012, 0.04, p));
-    setFade('ch2', smooth(0.12, 0.16, p) * (1 - smooth(0.23, 0.28, p)), (1 - smooth(0.12, 0.16, p)) * 24);
-    setFade('ch3', 0);
-    setFade('timetable', smooth(0.26, 0.31, p) * (1 - smooth(0.9, 0.94, p)));
-    setFade('end', smooth(0.94, 0.99, p), (1 - smooth(0.94, 0.99, p)) * 30);
+    if (mode === 'story') {
+      setFade('hero', 1 - smooth(0.04, 0.1, p), -smooth(0.03, 0.1, p) * 40);
+      setFade('cue', 1 - smooth(0.012, 0.04, p));
+      setFade('ch2', smooth(0.12, 0.16, p) * (1 - smooth(0.23, 0.28, p)), (1 - smooth(0.12, 0.16, p)) * 24);
+      setFade('ch3', 0);
+      setFade('timetable', smooth(0.26, 0.31, p) * (1 - smooth(0.9, 0.94, p)));
+      setFade('end', smooth(0.94, 0.99, p), (1 - smooth(0.94, 0.99, p)) * 30);
 
-    let best = -1, bestV = 0.35;
-    cardEls.forEach((el, i) => {
-      const op = act[i];
-      const live = op > 0.02;
-      el.classList.toggle('is-live', live);
-      el.setAttribute('aria-hidden', live ? 'false' : 'true');
-      el.style.opacity = op.toFixed(3);
-      el.style.transform = `translateY(${((1 - op) * 24).toFixed(1)}px)`;
-      el.style.pointerEvents = op > 0.5 ? '' : 'none';
-      el.querySelector('.btn').tabIndex = op > 0.5 ? 0 : -1;
-      if (op > bestV) { bestV = op; best = i; }
-    });
-    ttBtns.forEach((b, i) => b.classList.toggle('is-active', i === best));
-    $('#progressBar').style.height = `${(p * 100).toFixed(2)}%`;
+      let best = -1, bestV = 0.35;
+      cardEls.forEach((el, i) => {
+        const op = act[i];
+        const live = op > 0.02;
+        el.classList.toggle('is-live', live);
+        el.setAttribute('aria-hidden', live ? 'false' : 'true');
+        el.style.opacity = op.toFixed(3);
+        el.style.transform = `translateY(${((1 - op) * 24).toFixed(1)}px)`;
+        el.style.pointerEvents = op > 0.5 ? '' : 'none';
+        el.querySelector('.btn').tabIndex = op > 0.5 ? 0 : -1;
+        if (op > bestV) { bestV = op; best = i; }
+      });
+      ttBtns.forEach((b, i) => b.classList.toggle('is-active', i === best));
+      $('#progressBar').style.height = `${(p * 100).toFixed(2)}%`;
+    } else if (sv) {
+      // intro, four points, closing card: one at a time on the right, following the scroll
+      const n = svcItems.length - 1;
+      const at = sv.qs * n * 1.08;
+      let on = 0;
+      svcItems.forEach((el, k) => {
+        // the outgoing text is gone before the next one appears, so two never overlap
+        const op = k === n ? smooth(n - 0.5, n - 0.15, at) : clamp01(1 - 3 * (Math.abs(at - k) - 0.15));
+        if (op > 0.5) on = k;
+        el.style.opacity = op.toFixed(3);
+        el.style.visibility = op < 0.01 ? 'hidden' : 'visible';
+        el.style.pointerEvents = op > 0.5 ? 'auto' : 'none';
+        el.style.setProperty('--y', `${((k - at) * 60).toFixed(1)}px`);
+      });
+      svcDots.forEach((d, k) => d.classList.toggle('on', k === on));
+      svcCue.style.opacity = (1 - smooth(0.02, 0.08, sv.qs)).toFixed(3);
+    }
 
     stage.render(idle);
     if (!ready) { ready = true; setTimeout(() => curtain.classList.add('is-clear'), 150); }

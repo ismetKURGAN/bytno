@@ -3,7 +3,8 @@
 Static site, no build step. Serve the folder over HTTP (ES modules need it): `python3 -m http.server 4173`, then open `/homepage.html`.
 
 - `homepage.html`: scroll-driven Three.js story (locomotive -> wagons). `js/home.js`
-- `services/*.html`: one page per service wagon (fork + side signs). `js/service.js`
+- `services/*.html`: GENERATED copies of `homepage.html` (`node tools/build-service-pages.mjs`; rerun after editing homepage.html or service texts). They open the same scene directly on that wagon (`body[data-service]`).
+- Service view lives in `js/home.js` (modes story → toSvc → svc → toStory): the chosen wagon and those behind it uncouple, the loco and front wagons drive off, details show on the right. URL changes with `history.pushState`, no page load. `<base>` is made absolute in `<head>` so relative links survive pushState.
 - `contact.html`: static page with the Xirtiz form iframe. `js/contact.js`
 - `js/content.js`: services and TR/EN UI strings. `js/i18n.js`: language toggle (localStorage `bytno-lang`)
 - `js/world.js`, `js/track.js`, `js/train.js`: shared scene, rails, locomotive and wagon models
