@@ -25,3 +25,7 @@ Static site, no build step. Serve the folder over HTTP (ES modules need it): `py
 ## Logo & scrolling
 - Logo: metro-line "B" (two stroked paths + two hollow station rings, 48x48). Same paths live in each page's `<symbol id="logo">`, `favicon.svg` and `js/train.js` (`LOGO_PATHS`, drawn on the loco's headcode panel in place of "1Z51").
 - Smooth scrolling: `vendor/lenis.mjs` (Lenis 1.3, MIT) via `js/smooth.js`, home + service pages only (not contact: Lenis disables iframe pointer events while smoothing). Off with `?instant` or reduced motion.
+
+## Service slides
+- A service may define `slides` (per language) in `js/content.js`: types `intro`, `stats`, `shot` (img, optional img2, bullets or p), `steps`. Without slides it shows intro + its four `points`. Built in `fillSvcTexts()` (js/home.js).
+- CRM is the first (front) wagon. Its screenshots in `assets/crm/` come from the Bytno CRM deck (demo data). Click a screenshot to open it full screen.

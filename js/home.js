@@ -54,13 +54,40 @@ function setHeadTexts() {
   if (md) md.content = d ? d.lead : t('homeDesc');
 }
 
+const esc = (v) => String(v).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+const shot = (src, alt, extra = '') => `<figure class="shot${extra}"><span class="shot-bar"><i></i><i></i><i></i></span><img src="assets/${esc(src)}" alt="${esc(alt || '')}" loading="lazy" decoding="async"></figure>`;
+let svcBuilt = '';
+
+// Builds the right-hand column for the active service: intro, then either rich slides (screenshots,
+// stats, steps) or the four plain points, then the shared closing card.
 function fillSvcTexts() {
   if (activeSvc < 0) return;
   const lang = getLang(), d = SERVICES[activeSvc][lang];
-  $('#svcKicker').textContent = `${String(activeSvc + 1).padStart(2, '0')} / ${String(N).padStart(2, '0')} — ${d.tag}`;
-  $('#svcName').textContent = d.name;
-  $('#svcLead').textContent = d.lead;
-  document.querySelectorAll('.svc-point').forEach((el, k) => { $('h2', el).textContent = d.points[k]?.h || ''; $('p', el).textContent = d.points[k]?.p || ''; });
+  const num = (k) => String(k).padStart(2, '0');
+  const kicker = `${num(activeSvc + 1)} / ${num(N)} — ${d.tag}`;
+  const slides = d.slides || [{ type: 'intro' }, ...d.points.map((pt, k) => ({ type: 'point', num: num(k + 1), h: pt.h, p: pt.p }))];
+  const html = slides.map((sl, k) => {
+    const kick = sl.kicker ? `<span class="num">${num(k)} — ${esc(sl.kicker)}</span>` : '';
+    switch (sl.type) {
+      case 'intro':
+        return `<div class="svc-item svc-intro"><span class="kicker">${esc(kicker)}</span><h1>${esc(d.name)}</h1><p class="lead">${esc(d.lead)}</p>${sl.img ? shot(sl.img, sl.alt, ' shot-sm') : ''}</div>`;
+      case 'point':
+        return `<div class="svc-item svc-point"><span class="num">${sl.num}</span><h2>${esc(sl.h)}</h2><p>${esc(sl.p)}</p></div>`;
+      case 'stats':
+        return `<div class="svc-item svc-stats">${kick}<h2>${esc(sl.h)}</h2><div class="stat-grid">${sl.items.map((it) => `<div class="stat"><b>${esc(it.k)}</b><strong>${esc(it.l)}</strong><span>${esc(it.p)}</span></div>`).join('')}</div></div>`;
+      case 'steps':
+        return `<div class="svc-item svc-steps-list">${kick}<h2>${esc(sl.h)}</h2><ol class="journey">${sl.steps.map((st) => `<li><strong>${esc(st.h)}</strong><span>${esc(st.p)}</span></li>`).join('')}</ol></div>`;
+      default:
+        return `<div class="svc-item svc-shot">${kick}<h2>${esc(sl.h)}</h2>${sl.p ? `<p>${esc(sl.p)}</p>` : ''}${sl.bullets ? `<ul class="ticks">${sl.bullets.map((x) => `<li>${esc(x)}</li>`).join('')}</ul>` : ''}<div class="shots">${shot(sl.img, sl.alt)}${sl.img2 ? shot(sl.img2, sl.alt, ' shot-side') : ''}</div></div>`;
+    }
+  }).join('');
+  const key = activeSvc + lang;
+  if (svcBuilt !== key) {
+    $('#svcSlides').innerHTML = html;
+    $('#svcSteps').innerHTML = '<i></i>'.repeat(slides.length + 1);
+    svcBuilt = key;
+    window.dispatchEvent(new Event('svcbuilt'));
+  }
   const others = $('#svcOthers');
   others.innerHTML = '';
   SERVICES.forEach((s, j) => {
@@ -200,8 +227,19 @@ async function boot() {
   // page never reloads. Loading services/<slug>.html directly starts here too (generated copy of this page).
   const SVC_IN = 3.2, SVC_OUT = 3.0, SVC_RUN = 60; // seconds in, seconds out, metres the wagon rolls while reading
   const STORY_H = getComputedStyle(document.body).getPropertyValue('--story-h').trim() || '1150vh';
-  const svcItems = [...document.querySelectorAll('.svc-item')];
-  const svcDots = [...document.querySelectorAll('#svcSteps i')];
+  let svcItems = [], svcDots = [];
+  const collectSvc = () => { svcItems = [...document.querySelectorAll('.svc-item')]; svcDots = [...document.querySelectorAll('#svcSteps i')]; };
+  window.addEventListener('svcbuilt', collectSvc);
+  collectSvc();
+
+  // Screenshot lightbox
+  const lb = $('#lightbox');
+  const closeLb = () => { lb.classList.remove('open'); lb.setAttribute('aria-hidden', 'true'); };
+  document.addEventListener('click', (e) => {
+    const f = e.target.closest('.shot');
+    if (f && mode === 'svc' && !dragScroll.justDragged()) { $('img', lb).src = $('img', f).src; $('img', lb).alt = $('img', f).alt; lb.classList.add('open'); lb.setAttribute('aria-hidden', 'false'); return; }
+    if (e.target.closest('#lightbox')) closeLb();
+  });
   const svcEl = $('#svc'), svcCue = $('#svcCue');
   const html = document.documentElement;
   let mode = 'story'; // story | toSvc | svc | toStory
@@ -215,7 +253,7 @@ async function boot() {
     if (lenis) { if (on) lenis.stop(); else lenis.start(); } else html.style.overflow = on ? 'hidden' : '';
   }
   function setScrollSpace(kind, yFn) {
-    document.body.style.setProperty('--story-h', kind === 'svc' ? '640vh' : STORY_H);
+    document.body.style.setProperty('--story-h', kind === 'svc' ? `${Math.max(5, svcItems.length) * 105}vh` : STORY_H);
     const y = yFn();
     if (lenis) { lenis.resize(); lenis.scrollTo(y, { immediate: true, force: true }); } else window.scrollTo(0, y);
   }
@@ -278,7 +316,7 @@ async function boot() {
     const go = e.target.closest('[data-svc-go]');
     if (go && mode === 'svc') { e.preventDefault(); goToSvc(+go.dataset.svcGo); }
   });
-  window.addEventListener('keydown', (e) => { if (e.key === 'Escape') backFromSvc(); });
+  window.addEventListener('keydown', (e) => { if (e.key !== 'Escape') return; if (lb.classList.contains('open')) closeLb(); else backFromSvc(); });
 
   canvas.addEventListener('click', () => { if (dragScroll.justDragged()) return; if (hovered >= 0 && mode === 'story') enterSvc(hovered); });
   const dragScroll = enableDragScroll(lenis);
@@ -341,11 +379,11 @@ async function boot() {
       // Framed so the wagon's name sits near the left edge and its front end stops at mid-screen.
       const zoom = Math.max(1, 1.78 / aspect);
       svcPos.set(pos.x, 3.8 + pointer.sy * -0.25 * sway, pos.z + 25 * zoom);
-      svcTgt.set(pos.x + 9.15 * zoom + pointer.sx * 0.6 * sway, 3.0, pos.z);
+      svcTgt.set(pos.x + 9.8 * zoom + pointer.sx * 0.6 * sway, 3.0, pos.z);
     } else {
       // phones: wagon in the upper half, text below
       svcPos.set(pos.x + 4, 5.2, pos.z + 30 / Math.max(0.55, aspect * 1.25));
-      svcTgt.set(pos.x + 3.5, -1.2, pos.z);
+      svcTgt.set(pos.x + 3.5, -4.6, pos.z);
     }
   }
 
@@ -499,11 +537,11 @@ async function boot() {
     } else if (sv) {
       // intro, four points, closing card: one at a time on the right, following the scroll
       const n = svcItems.length - 1;
-      const at = sv.qs * n * 1.08;
+      const at = sv.qs * n * 1.06;
       let on = 0;
       svcItems.forEach((el, k) => {
         // the outgoing text is gone before the next one appears, so two never overlap
-        const op = k === n ? smooth(n - 0.5, n - 0.15, at) : clamp01(1 - 3 * (Math.abs(at - k) - 0.15));
+        const op = k === n ? smooth(n - 0.5, n - 0.3, at) : clamp01(1 - 5 * (Math.abs(at - k) - 0.3));
         if (op > 0.5) on = k;
         el.style.opacity = op.toFixed(3);
         el.style.visibility = op < 0.01 ? 'hidden' : 'visible';

@@ -1,5 +1,90 @@
 export const SERVICES = [
   {
+    slug: 'crm',
+    color: '#b88a2e',
+    tr: {
+      // Rich detail view (screenshots from the Bytno CRM deck). Without `slides` a service shows its four points.
+      slides: [
+        { type: 'intro', img: 'crm/login.jpg', alt: 'Bytno CRM giriş ekranı' },
+        { type: 'stats', kicker: 'Öne çıkanlar', h: 'Tek sistemde uçtan uca kontrol', items: [
+          { k: '12', l: 'Entegre modül', p: 'Tüm süreç tek ekranda.' },
+          { k: '↑', l: 'Yüksek dönüşüm', p: 'Yerleşik takip ile hiçbir müşteri kaçmaz.' },
+          { k: 'WA', l: 'Entegre WhatsApp', p: 'Ücretsiz WhatsApp entegrasyonuyla kârlı dönüşüm.' },
+          { k: 'AI', l: 'Asistan', p: 'CRM ile ilgili her şeyi tek bir sohbetten öğrenin.' }
+        ] },
+        { type: 'shot', img: 'crm/dashboard.jpg', alt: 'Canlı kontrol paneli', kicker: 'Canlı kontrol paneli', h: 'Her şey bir bakışta', bullets: [
+          'Canlı veri: anlık müşteri ve satış akışı', 'Huni özeti: en yoğun 8 aşamanın dağılımı', '12 aylık trend: teklif dönüşüm grafiği', 'Son kayıtlar: kaynak bazlı liste'
+        ] },
+        { type: 'shot', img: 'crm/assistant.jpg', alt: 'Bytno AI asistan', kicker: 'AI asistan', h: 'Verilerinizle sohbet edin', bullets: [
+          'Doğal dilde sorun: “Bu ay kaç yeni müşteri geldi?”', 'Danışman bazlı performans analizi', 'Dönüşüm içgörüleri ve öneriler'
+        ] },
+        { type: 'shot', img: 'crm/kanban.jpg', alt: 'Kanban süreç ekranı', kicker: 'Kanban', h: 'Süreci sürükle, bırak, takip et', bullets: [
+          'Çift görünüm: kanban ve liste', 'Zengin kartlar: kaynak, talep ve danışman bilgisi', 'Akıllı filtreler: eksik bilgili ve kampanya bazlı kayıtlar', 'Sıfır kayıp: atanmamış müşterileri anında görün'
+        ] },
+        { type: 'steps', kicker: 'Uçtan uca yolculuk', h: 'İlk formdan satışa kadar', steps: [
+          { h: 'Yeni form', p: 'Reklamlardan gelen talepler otomatik karşılanır.' },
+          { h: 'Ön bilgi', p: 'Her aşamanın kendi istatistiği tutulur.' },
+          { h: 'Fotoğraf / belge', p: 'Satışa yakın aşamalar ayrıca değerlendirilir.' },
+          { h: 'Teklif', p: 'Teklif kurgusu tamamen size göre ayarlanır.' },
+          { h: 'Rezervasyon', p: 'Randevu sistemine otomatik işlenir.' },
+          { h: 'Satış', p: 'Randevu ve seyahat için otomatik hatırlatıcılar.' }
+        ] },
+        { type: 'shot', img: 'crm/sources.jpg', alt: 'Kaynak bazlı istatistik tablosu', kicker: 'Kaynak bazlı istatistik', h: 'Hangi kanal ne getiriyor?', p: 'Kampanyalardan otomatik veri çeken, çok kırılımlı istatistiklerle insan hatasını azaltıyoruz.' },
+        { type: 'shot', img: 'crm/settings.jpg', img2: 'crm/form.jpg', alt: 'Ayarlar ve form ekranları', kicker: 'Modern kullanım', h: 'Sade görünüm, derin ayarlar', p: 'Akıcı bir arayüz ve ihtiyacınıza göre şekillenen detaylı ayarlar.' }
+      ],
+      name: 'CRM',
+      tag: 'Müşteri ilişkileri',
+      short: 'Müşteri ilişkilerini tek yerde toplayan, işinize göre şekillenen sistem.',
+      lead: 'Bytno CRM: yeni nesil operasyon ve satış yönetimi. Müşterilerinizi, görüşmelerinizi ve satışlarınızı uçtan uca tek ekrandan yönetin.',
+      points: [
+        { h: 'Müşteri ve fırsat takibi', p: 'Her görüşme ve her fırsat, ekibin ortak hafızasında durur.' },
+        { h: 'Satış akışları', p: 'Satış sürecinizin aşamalarını kendi çalışma biçiminize göre tasarlarız.' },
+        { h: 'Anlaşılır raporlar', p: 'Neyin işlediğini ve neyin takıldığını net biçimde görün.' },
+        { h: 'İşinize özel', p: 'Hazır kalıplara sığmak yerine sistem sizin sürecinize uyar.' }
+      ]
+    },
+    en: {
+      slides: [
+        { type: 'intro', img: 'crm/login.jpg', alt: 'Bytno CRM sign-in screen' },
+        { type: 'stats', kicker: 'Highlights', h: 'End-to-end control in one system', items: [
+          { k: '12', l: 'Integrated modules', p: 'Your whole process on one screen.' },
+          { k: '↑', l: 'Higher conversion', p: 'Built-in follow-up means no customer slips away.' },
+          { k: 'WA', l: 'WhatsApp built in', p: 'Free WhatsApp integration for profitable conversions.' },
+          { k: 'AI', l: 'Assistant', p: 'Ask anything about your CRM in one chat.' }
+        ] },
+        { type: 'shot', img: 'crm/dashboard.jpg', alt: 'Live dashboard', kicker: 'Live dashboard', h: 'Everything at a glance', bullets: [
+          'Live data: customers and sales as they happen', 'Funnel summary: the 8 busiest stages', '12-month trend: quote conversion chart', 'Latest records: listed by source'
+        ] },
+        { type: 'shot', img: 'crm/assistant.jpg', alt: 'Bytno AI assistant', kicker: 'AI assistant', h: 'Talk to your data', bullets: [
+          'Ask in plain language: “How many new customers this month?”', 'Performance analysis per consultant', 'Conversion insights and suggestions'
+        ] },
+        { type: 'shot', img: 'crm/kanban.jpg', alt: 'Kanban pipeline', kicker: 'Kanban', h: 'Drag, drop, follow through', bullets: [
+          'Two views: kanban and list', 'Rich cards: source, request and consultant', 'Smart filters: incomplete records, campaign lists', 'Zero loss: spot unassigned customers instantly'
+        ] },
+        { type: 'steps', kicker: 'End-to-end journey', h: 'From first form to sale', steps: [
+          { h: 'New form', p: 'Leads from your ads are picked up automatically.' },
+          { h: 'Pre-qualification', p: 'Every stage keeps its own statistics.' },
+          { h: 'Photos / documents', p: 'Stages close to a sale are tracked separately.' },
+          { h: 'Quote', p: 'The quoting flow is configured around you.' },
+          { h: 'Booking', p: 'Feeds straight into the appointment system.' },
+          { h: 'Sale', p: 'Automatic reminders for appointments and travel.' }
+        ] },
+        { type: 'shot', img: 'crm/sources.jpg', alt: 'Statistics by source', kicker: 'Statistics by source', h: 'Which channel brings what?', p: 'Multi-level statistics pulled automatically from your campaigns, so fewer human errors.' },
+        { type: 'shot', img: 'crm/settings.jpg', img2: 'crm/form.jpg', alt: 'Settings and form screens', kicker: 'Modern to use', h: 'Simple on top, deep underneath', p: 'A fluid interface with detailed settings that shape around your needs.' }
+      ],
+      name: 'CRM',
+      tag: 'Customer relationships',
+      short: 'A system that gathers customer relationships in one place, shaped around your business.',
+      lead: 'Bytno CRM: next-generation operations and sales management. Run customers, conversations and sales end to end from one screen.',
+      points: [
+        { h: 'Customers and opportunities', p: 'Every conversation and every opportunity lives in the team’s shared memory.' },
+        { h: 'Sales flows', p: 'We design the stages of your sales process around how you actually work.' },
+        { h: 'Clear reports', p: 'See plainly what is working and what is getting stuck.' },
+        { h: 'Made for your business', p: 'The system adapts to your process instead of forcing you into a template.' }
+      ]
+    }
+  },
+  {
     slug: 'tunnel-vpn',
     color: '#2d4a36',
     tr: {
@@ -52,34 +137,6 @@ export const SERVICES = [
         { h: 'Control of your data', p: 'Retention and backup rules are set around your needs.' },
         { h: 'Security layers', p: 'Spam and phishing filtering, plus SPF, DKIM and DMARC configuration.' },
         { h: 'Migration support', p: 'Existing mailboxes are moved with as little disruption as possible.' }
-      ]
-    }
-  },
-  {
-    slug: 'crm',
-    color: '#b88a2e',
-    tr: {
-      name: 'CRM',
-      tag: 'Müşteri ilişkileri',
-      short: 'Müşteri ilişkilerini tek yerde toplayan, işinize göre şekillenen sistem.',
-      lead: 'Müşterilerinizi, görüşmelerinizi ve fırsatlarınızı tek bir görünümde toplayan özel CRM sistemleri geliştiriyoruz.',
-      points: [
-        { h: 'Müşteri ve fırsat takibi', p: 'Her görüşme ve her fırsat, ekibin ortak hafızasında durur.' },
-        { h: 'Satış akışları', p: 'Satış sürecinizin aşamalarını kendi çalışma biçiminize göre tasarlarız.' },
-        { h: 'Anlaşılır raporlar', p: 'Neyin işlediğini ve neyin takıldığını net biçimde görün.' },
-        { h: 'İşinize özel', p: 'Hazır kalıplara sığmak yerine sistem sizin sürecinize uyar.' }
-      ]
-    },
-    en: {
-      name: 'CRM',
-      tag: 'Customer relationships',
-      short: 'A system that gathers customer relationships in one place, shaped around your business.',
-      lead: 'We build custom CRM systems that bring customers, conversations and opportunities into a single view.',
-      points: [
-        { h: 'Customers and opportunities', p: 'Every conversation and every opportunity lives in the team’s shared memory.' },
-        { h: 'Sales flows', p: 'We design the stages of your sales process around how you actually work.' },
-        { h: 'Clear reports', p: 'See plainly what is working and what is getting stuck.' },
-        { h: 'Made for your business', p: 'The system adapts to your process instead of forcing you into a template.' }
       ]
     }
   },

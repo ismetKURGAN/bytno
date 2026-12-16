@@ -14,9 +14,9 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Barlow:wght@400;500&family=Barlow+Condensed:wght@500;600;700&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="css/site.css?v=cd399056">
-  <script type="importmap">{"imports":{"three":"./vendor/three.module.min.js","three/addons/":"./vendor/addons/","./js/contact.js":"./js/contact.js?v=cd399056","./js/content.js":"./js/content.js?v=cd399056","./js/home.js":"./js/home.js?v=cd399056","./js/i18n.js":"./js/i18n.js?v=cd399056","./js/smooth.js":"./js/smooth.js?v=cd399056","./js/track.js":"./js/track.js?v=cd399056","./js/train.js":"./js/train.js?v=cd399056","./js/world.js":"./js/world.js?v=cd399056"}}</script>
-  <script type="module" src="js/home.js?v=cd399056"></script>
+  <link rel="stylesheet" href="css/site.css?v=1255b6f5">
+  <script type="importmap">{"imports":{"three":"./vendor/three.module.min.js","three/addons/":"./vendor/addons/","./js/contact.js":"./js/contact.js?v=1255b6f5","./js/content.js":"./js/content.js?v=1255b6f5","./js/home.js":"./js/home.js?v=1255b6f5","./js/i18n.js":"./js/i18n.js?v=1255b6f5","./js/smooth.js":"./js/smooth.js?v=1255b6f5","./js/track.js":"./js/track.js?v=1255b6f5","./js/train.js":"./js/train.js?v=1255b6f5","./js/world.js":"./js/world.js?v=1255b6f5"}}</script>
+  <script type="module" src="js/home.js?v=1255b6f5"></script>
 </head>
 <body class="home" data-service="tunnel-vpn" style="--story-h:1150vh">
   <a class="skip-link" href="#story" data-i18n="skip">İçeriğe geç</a>
@@ -79,11 +79,7 @@
       </section>
       <section class="svc" id="svc" aria-hidden="true">
         <div class="svc-col">
-          <div class="svc-item svc-intro"><span class="kicker" id="svcKicker"></span><h1 id="svcName"></h1><p class="lead" id="svcLead"></p></div>
-          <div class="svc-item svc-point"><span class="num">01</span><h2></h2><p></p></div>
-          <div class="svc-item svc-point"><span class="num">02</span><h2></h2><p></p></div>
-          <div class="svc-item svc-point"><span class="num">03</span><h2></h2><p></p></div>
-          <div class="svc-item svc-point"><span class="num">04</span><h2></h2><p></p></div>
+          <div id="svcSlides"></div>
           <div class="svc-item svc-end">
             <span class="kicker" data-i18n="detailKicker">Hizmet hattı</span>
             <h2 data-i18n="detailEndTitle">Bu hatta ilerlemek ister misiniz?</h2>
@@ -95,7 +91,7 @@
             <div class="others-wrap"><span class="micro" data-i18n="otherLines">Diğer hizmetler</span><nav class="others" id="svcOthers"></nav></div>
           </div>
         </div>
-        <div class="svc-steps" id="svcSteps" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i></div>
+        <div class="svc-steps" id="svcSteps" aria-hidden="true"></div>
         <div class="scroll-cue svc-cue" id="svcCue" data-i18n="detailScroll">İlerlemek için kaydırın</div>
       </section>
       <p class="foot" data-fade="end"><span data-i18n="footer">© 2026 Bytno. Tüm hakları saklıdır.</span><span>contact@bytno.com</span></p>
@@ -111,5 +107,6 @@
 
   <div class="curtain" id="curtain" aria-hidden="true"><div class="load" data-i18n="loading">Hat hazırlanıyor</div></div>
   <noscript><style>.curtain{display:none}.story{display:none}.fallback{display:block}#stage,.grain,.vignette{display:none}</style></noscript>
+  <div class="lightbox" id="lightbox" role="dialog" aria-modal="true" aria-hidden="true"><img alt=""><button type="button" class="lb-close" aria-label="Kapat">×</button></div>
 </body>
 </html>
