@@ -269,6 +269,17 @@ export const UI = {
     contactNote: 'Genellikle 1–2 iş günü içinde yanıt veririz.',
     contactForm: 'Bytno iletişim formu',
     contactDirect: 'Doğrudan yazın',
+    formName: 'Adınız *',
+    formPhone: 'Telefon *',
+    formEmail: 'E-posta',
+    formService: 'İlgilendiğiniz hizmet',
+    formServiceAny: 'Genel / emin değilim',
+    formMessage: 'Mesajınız',
+    formSend: 'Gönder',
+    formSending: 'Gönderiliyor…',
+    formSuccess: 'Talebiniz alındı. En kısa sürede döneceğiz.',
+    formError: 'Gönderilemedi. Lütfen tekrar deneyin veya bize yazın.',
+    formRequired: 'Lütfen adınızı ve telefonunuzu yazın.',
     redirecting: 'Yönlendiriliyorsunuz…'
   },
   en: {
@@ -313,6 +324,17 @@ export const UI = {
     contactNote: 'We usually reply within 1–2 business days.',
     contactForm: 'Bytno contact form',
     contactDirect: 'Write directly',
+    formName: 'Your name *',
+    formPhone: 'Phone *',
+    formEmail: 'Email',
+    formService: 'Service you are interested in',
+    formServiceAny: 'General / not sure yet',
+    formMessage: 'Your message',
+    formSend: 'Send',
+    formSending: 'Sending…',
+    formSuccess: 'Request received. We will get back to you shortly.',
+    formError: 'Could not send. Please try again or email us.',
+    formRequired: 'Please fill in your name and phone.',
     redirecting: 'Redirecting…'
   }
 };

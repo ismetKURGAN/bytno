@@ -47,7 +47,32 @@
       </section>
       <section class="ticket">
         <div class="ticket-head"><span id="formTitle" data-i18n="contactForm">Bytno iletişim formu</span><span>No. 001</span></div>
-        <iframe id="formFrame" src="https://xirtiz.bytno.com/contactus" title="Bytno iletişim formu" loading="lazy" allowfullscreen></iframe>
+        <form id="leadForm" class="lead-form" novalidate>
+          <div class="field">
+            <label for="lf-name" data-i18n="formName">Adınız *</label>
+            <input id="lf-name" name="name" type="text" autocomplete="name" required>
+          </div>
+          <div class="field">
+            <label for="lf-phone" data-i18n="formPhone">Telefon *</label>
+            <input id="lf-phone" name="phone" type="tel" autocomplete="tel" required>
+          </div>
+          <div class="field">
+            <label for="lf-email" data-i18n="formEmail">E-posta</label>
+            <input id="lf-email" name="email" type="email" autocomplete="email">
+          </div>
+          <div class="field">
+            <label for="lf-service" data-i18n="formService">İlgilendiğiniz hizmet</label>
+            <select id="lf-service" name="service"></select>
+          </div>
+          <div class="field field-full">
+            <label for="lf-message" data-i18n="formMessage">Mesajınız</label>
+            <textarea id="lf-message" name="message" rows="4"></textarea>
+          </div>
+          <div class="field-full lead-foot">
+            <p id="leadStatus" class="lead-status" role="status" aria-live="polite"></p>
+            <button type="submit" class="btn lead-submit" data-i18n="formSend">Gönder</button>
+          </div>
+        </form>
       </section>
     </main>
     <div class="rail" aria-hidden="true"></div>

@@ -203,6 +203,23 @@ h1, h2, h3 { text-transform: uppercase; font-weight: 700; }
 .board p { color: #d6e4f2; }
 .ticket { background: var(--blue); color: #fff; border: 3px solid #e9eef1; outline: none; }
 .ticket-head { color: #fff; border-bottom: 2px dashed rgba(255, 255, 255, .4); }
+.lead-form { display: grid; grid-template-columns: 1fr 1fr; gap: 18px 22px; padding: 26px 24px 24px; }
+.lead-form .field { display: flex; flex-direction: column; gap: 7px; min-width: 0; }
+.lead-form .field-full { grid-column: 1 / -1; }
+.lead-form label { font-family: var(--label); font-weight: 600; font-size: 11px; letter-spacing: .18em; text-transform: uppercase; color: rgba(255, 255, 255, .75); }
+.lead-form input, .lead-form select, .lead-form textarea { font-family: var(--body); font-size: 15px; color: #fff; background: rgba(0, 0, 0, .28); border: 1px solid rgba(255, 255, 255, .35); border-radius: 2px; padding: 10px 12px; width: 100%; }
+.lead-form select { appearance: none; background-image: linear-gradient(45deg, transparent 50%, rgba(255,255,255,.7) 50%), linear-gradient(135deg, rgba(255,255,255,.7) 50%, transparent 50%); background-position: calc(100% - 18px) 50%, calc(100% - 13px) 50%; background-size: 5px 5px; background-repeat: no-repeat; }
+.lead-form select option { color: #111; background: #fff; }
+.lead-form textarea { resize: vertical; min-height: 96px; }
+.lead-form input:focus, .lead-form select:focus, .lead-form textarea:focus { outline: 2px solid var(--ember); outline-offset: 1px; border-color: transparent; }
+.lead-form input:user-invalid { border-color: #ff6a5e; }
+.lead-foot { display: flex; align-items: center; justify-content: space-between; gap: 16px; flex-wrap: wrap; }
+.lead-status { margin: 0; font-size: 14px; min-height: 1.3em; color: rgba(255, 255, 255, .75); }
+.lead-status.is-ok { color: #7fd694; }
+.lead-status.is-error { color: #ff8d84; }
+.lead-submit { cursor: pointer; }
+.lead-submit:disabled { opacity: .6; cursor: progress; }
+@media (max-width: 640px) { .lead-form { grid-template-columns: 1fr; } }
 .page { background: linear-gradient(#05080c 0%, #0c1a24 55%, #05080c 100%); }
 .page .rail { background: repeating-linear-gradient(90deg, #14100d 0 14px, transparent 14px 34px), #05080c; border-top: 6px solid #3a3f44; box-shadow: 0 -2px 0 #5a6066; }
 .credit { position: fixed; z-index: 12; right: var(--pad); bottom: 38px; font-family: var(--body); font-size: 11px; letter-spacing: .02em; color: var(--muted); max-width: 46ch; text-align: right; line-height: 1.35; }
