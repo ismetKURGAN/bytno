@@ -103,4 +103,4 @@ Süreciniz standart ise hazır çözümler yeterli olabilir. Sektörünüze öze
 
 Doğru CRM, ekibinizin her gün gönüllü olarak açtığı, müşteri yolculuğunuzu birebir yansıtan ve size net kararlar aldıran sistemdir. Yukarıdaki sekiz maddeyi bir kontrol listesi olarak kullanarak seçeneklerinizi değerlendirebilirsiniz.
 
-Bytno CRM; kanban ile görsel süreç takibi, entegre WhatsApp, kaynak bazlı istatistikler ve verilerinizle sohbet edebileceğiniz AI asistanıyla bu ihtiyaçlar için tasarlandı. Ayrıntılar için [CRM hizmetimizi](../services/crm.html) inceleyebilir ya da [bizimle iletişime geçebilirsiniz](../contact.html).
+Bytno CRM; kanban ile görsel süreç takibi, entegre WhatsApp, kaynak bazlı istatistikler ve verilerinizle sohbet edebileceğiniz AI asistanıyla bu ihtiyaçlar için tasarlandı. Ayrıntılar için [CRM hizmetimizi](/services/crm/) inceleyebilir ya da [bizimle iletişime geçebilirsiniz](/contact/).

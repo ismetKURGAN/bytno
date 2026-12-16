@@ -42,7 +42,7 @@ Bu rehber, zamanlanmış görevin her çalışmada izlediği kurallardır. Her �
   - En az bir liste; uygun yerde bir tablo (karşılaştırma / kontrol listesi).
   - Sonda `## Sık sorulan sorular` bölümü: 3–4 soru `###` başlık olarak, kısa cevaplar.
   - Kapanış paragrafı: doğal bir dille Bytno'nun ilgili hizmetine bağla.
-- İç bağlantılar: ilgili hizmet sayfasına bir bağlantı (`[CRM hizmetimiz](../services/crm.html)`) ve varsa konuyla ilgili **bir** eski yazıya bağlantı (`[başlık](slug.html)`). İletişim: `../contact.html`.
+- İç bağlantılar (her zaman kök yoluyla, `.html` yok): ilgili hizmet sayfasına bir bağlantı (`[CRM hizmetimiz](/services/crm/)`) ve varsa konuyla ilgili **bir** eski yazıya bağlantı (`[başlık](/blog/<slug>/)`). İletişim: `/contact/`.
 
 ## Doğruluk (en önemli kural)
 - **Uydurma istatistik, oran, araştırma, alıntı, müşteri adı, referans, sertifika, fiyat veya garanti yazma.**
@@ -54,5 +54,5 @@ Bu rehber, zamanlanmış görevin her çalışmada izlediği kurallardır. Her �
 ## Yayın adımları
 1. Yazıyı `content/blog/<slug>.md` olarak kaydet.
 2. `node tools/build-blog.mjs` çalıştır (hata vermemeli).
-3. Kontrol: `blog/<slug>.html` oluştu mu, `blog/index.html` ve `sitemap.xml` güncellendi mi; kelime sayısı aralıkta mı; front matter alanları tam mı.
+3. Kontrol: `blog/<slug>/index.html` oluştu mu, `blog/index.html` ve `sitemap.xml` güncellendi mi; kelime sayısı aralıkta mı; front matter alanları tam mı.
 4. Commit: `Blog: <başlık>` ve `main`'e push.

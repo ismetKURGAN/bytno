@@ -1,4 +1,7 @@
 User-agent: *
 Allow: /
+Disallow: /src/
+Disallow: /content/
+Disallow: /tools/
 
 Sitemap: https://bytno.com/sitemap.xml

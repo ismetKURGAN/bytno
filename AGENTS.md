@@ -1,11 +1,13 @@
 # Bytno site
 
-Static site, no build step. Serve the folder over HTTP (ES modules need it): `python3 -m http.server 4173`, then open `/homepage.html`.
+Static site with clean URLs (every page is a folder with `index.html`). Serve the folder over HTTP: `python3 -m http.server 4173`, then open `/`.
 
-- `homepage.html`: scroll-driven Three.js story (locomotive -> wagons). `js/home.js`
-- `services/*.html`: GENERATED copies of `homepage.html`. Run `node tools/build-service-pages.mjs` after ANY change to homepage.html, js/ or css/: it also stamps `?v=<hash>` cache-busting into the stylesheet, entry script and import map. They open the same scene directly on that wagon (`body[data-service]`).
-- Service view lives in `js/home.js` (modes story → toSvc → svc → toStory): the chosen wagon and those behind it uncouple, the loco and front wagons drive off, details show on the right. URL changes with `history.pushState`, no page load. `<base>` is made absolute in `<head>` so relative links survive pushState.
-- `contact.html`: static page with the Xirtiz form iframe. `js/contact.js`
+**Build:** edit the templates in `src/` (never the generated pages), then run `node tools/build-pages.mjs` (after ANY change to src/, js/ or css/) and `node tools/build-blog.mjs`. The page builder makes `index.html`, `services/<slug>/index.html`, `contact/index.html`, redirect stubs for the old `.html` URLs, and stamps `?v=<hash>` cache-busting on CSS/JS + import map. Pages use root paths (`<base href="/">` on home/services), so the site must be served from the domain root.
+
+- `src/home.html` → `/`: scroll-driven Three.js story (locomotive -> wagons). `js/home.js`
+- `/services/<slug>/`: generated copies of the home page that open directly on that wagon (`body[data-service]`).
+- Service view lives in `js/home.js` (modes story → toSvc → svc → toStory): the chosen wagon and those behind it uncouple, the loco and front wagons drive off, details show on the right. URL changes with `history.pushState` (`/services/<slug>/` ↔ `/`), no page load.
+- `src/contact.html` → `/contact/`: lead form posting to app.bytno.com. `js/contact.js`
 - `js/content.js`: services and TR/EN UI strings. `js/i18n.js`: language toggle (localStorage `bytno-lang`)
 - `js/world.js`, `js/track.js`, `js/train.js`: shared scene, rails, locomotive and wagon models
 - `vendor/three.module.min.js`: three r170, vendored on purpose
@@ -31,6 +33,6 @@ Static site, no build step. Serve the folder over HTTP (ES modules need it): `py
 - CRM is the first (front) wagon. Its screenshots in `assets/crm/` come from the Bytno CRM deck (demo data). Click a screenshot to open it full screen.
 
 ## Blog (Turkish, automated)
-- Posts: `content/blog/<slug>.md` (front matter: title, description, date, service, keywords). Build with `node tools/build-blog.mjs` → `blog/<slug>.html`, `blog/index.html`, `blog/feed.xml`, `sitemap.xml`, `robots.txt` (all generated, don't hand-edit). Site URL in `tools/blog/config.json`.
+- Posts: `content/blog/<slug>.md` (front matter: title, description, date, service, keywords). Build with `node tools/build-blog.mjs` → `blog/<slug>/index.html` (+ redirect `blog/<slug>.html`), `blog/index.html`, `blog/feed.xml`, `sitemap.xml`, `robots.txt` (all generated, don't hand-edit). Site URL in `tools/blog/config.json`.
 - Writing rules for the scheduled SEO assistant: `tools/blog/GUIDE.md` (1 post per weekday, topic rotation across services, no invented facts/stats).
 - The live server is updated by `git pull` on the server (`/home/bytno/bytno`), not by GitHub.

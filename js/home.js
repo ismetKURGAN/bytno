@@ -32,7 +32,7 @@ function buildDom() {
     const card = document.createElement('section');
     card.className = 'wagon-card';
     card.dataset.i = i;
-    card.innerHTML = `<span class="num"></span><h2></h2><p></p><a class="btn" href="services/${s.slug}.html"></a>`;
+    card.innerHTML = `<span class="num"></span><h2></h2><p></p><a class="btn" href="services/${s.slug}/"></a>`;
     cards.appendChild(card);
     const b = document.createElement('button');
     b.type = 'button';
@@ -40,7 +40,7 @@ function buildDom() {
     b.innerHTML = '<span></span><i></i>';
     tt.appendChild(b);
     const li = document.createElement('li');
-    li.innerHTML = `<a href="services/${s.slug}.html"><strong></strong><span></span></a>`;
+    li.innerHTML = `<a href="services/${s.slug}/"><strong></strong><span></span></a>`;
     fb.appendChild(li);
   });
   fillTexts();
@@ -93,7 +93,7 @@ function fillSvcTexts() {
   SERVICES.forEach((s, j) => {
     if (j === activeSvc) return;
     const a = document.createElement('a');
-    a.href = `services/${s.slug}.html`;
+    a.href = `services/${s.slug}/`;
     a.dataset.svcGo = j;
     a.textContent = s[lang].name;
     others.appendChild(a);
@@ -223,8 +223,8 @@ async function boot() {
   }, { passive: true });
 
   // ---------- Service view: the chosen wagon (and those behind it) is uncoupled, the rest of the train
-  // drives on, and the details are read beside the wagon. The URL changes (services/<slug>.html) but the
-  // page never reloads. Loading services/<slug>.html directly starts here too (generated copy of this page).
+  // drives on, and the details are read beside the wagon. The URL changes (/services/<slug>/) but the
+  // page never reloads. Loading /services/<slug>/ directly starts here too (generated copy of this page).
   const SVC_IN = 3.2, SVC_OUT = 3.0, SVC_RUN = 60; // seconds in, seconds out, metres the wagon rolls while reading
   const STORY_H = getComputedStyle(document.body).getPropertyValue('--story-h').trim() || '1150vh';
   let svcItems = [], svcDots = [];
@@ -246,8 +246,8 @@ async function boot() {
   let sv = null;
   let lastS = 0;
   const lastTgt = new THREE.Vector3();
-  const urlFor = (i) => new URL(i >= 0 ? `services/${SERVICES[i].slug}.html` : 'homepage.html', document.baseURI).href;
-  const svcFromUrl = () => { const m = location.pathname.match(/services\/([\w-]+)\.html$/); return m ? SERVICES.findIndex((s) => s.slug === m[1]) : -1; };
+  const urlFor = (i) => new URL(i >= 0 ? `/services/${SERVICES[i].slug}/` : '/', location.href).href;
+  const svcFromUrl = () => { const m = location.pathname.match(/services\/([\w-]+)(?:\/(?:index\.html)?|\.html)$/); return m ? SERVICES.findIndex((s) => s.slug === m[1]) : -1; };
 
   function lockScroll(on) {
     if (lenis) { if (on) lenis.stop(); else lenis.start(); } else html.style.overflow = on ? 'hidden' : '';
@@ -336,7 +336,7 @@ async function boot() {
   window.addEventListener('scroll', readScroll, { passive: true });
   window.addEventListener('resize', () => stage.resize());
 
-  // Direct load of services/<slug>.html: start already uncoupled, the rest of the train long gone.
+  // Direct load of /services/<slug>/: start already uncoupled, the rest of the train long gone.
   const bootSvc = document.body.dataset.service ? SERVICES.findIndex((s) => s.slug === document.body.dataset.service) : -1;
   if (bootSvc >= 0) {
     activeSvc = bootSvc;
