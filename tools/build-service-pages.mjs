@@ -22,6 +22,14 @@ home = home
   .replace(/href="css\/site\.css(\?v=[^"]*)?"/, `href="css/site.css?v=${v}"`)
   .replace(/src="js\/home\.js(\?v=[^"]*)?"/, `src="js/home.js?v=${v}"`);
 writeFileSync(new URL('homepage.html', root), home);
+// contact.html: same stamping (it has its own entry script)
+let contact = readFileSync(new URL('contact.html', root), 'utf8');
+const imap = `<script type="importmap">${JSON.stringify({ imports })}</script>`;
+contact = contact
+  .replace(/href="css\/site\.css(\?v=[^"]*)?"/, `href="css/site.css?v=${v}"`)
+  .replace(/\s*<script type="importmap">[^<]*<\/script>/, '')
+  .replace(/(\s*)<script type="module" src="js\/contact\.js(\?v=[^"]*)?"><\/script>/, `$1${imap}$1<script type="module" src="js/contact.js?v=${v}"></script>`);
+writeFileSync(new URL('contact.html', root), contact);
 console.log('homepage.html stamped v=' + v);
 
 // 2) Service pages
