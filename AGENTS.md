@@ -29,3 +29,8 @@ Static site, no build step. Serve the folder over HTTP (ES modules need it): `py
 ## Service slides
 - A service may define `slides` (per language) in `js/content.js`: types `intro`, `stats`, `shot` (img, optional img2, bullets or p), `steps`. Without slides it shows intro + its four `points`. Built in `fillSvcTexts()` (js/home.js).
 - CRM is the first (front) wagon. Its screenshots in `assets/crm/` come from the Bytno CRM deck (demo data). Click a screenshot to open it full screen.
+
+## Blog (Turkish, automated)
+- Posts: `content/blog/<slug>.md` (front matter: title, description, date, service, keywords). Build with `node tools/build-blog.mjs` → `blog/<slug>.html`, `blog/index.html`, `blog/feed.xml`, `sitemap.xml`, `robots.txt` (all generated, don't hand-edit). Site URL in `tools/blog/config.json`.
+- Writing rules for the scheduled SEO assistant: `tools/blog/GUIDE.md` (1 post per weekday, topic rotation across services, no invented facts/stats).
+- The live server is updated by `git pull` on the server (`/home/bytno/bytno`), not by GitHub.

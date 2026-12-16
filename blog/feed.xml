@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<rss version="2.0" xmlns:atom="http://www.w3.org/2005/Atom"><channel>
+<title>Bytno Blog</title><link>https://bytno.com/blog/</link><description>Güvenli altyapı, CRM, ERP, kurumsal e-posta, VPN ve web geliştirme üzerine işletmeler için pratik yazılar.</description><language>tr-TR</language>
+<atom:link href="https://bytno.com/blog/feed.xml" rel="self" type="application/rss+xml"/>
+<item><title>Küçük İşletmeler İçin CRM Seçerken Dikkat Edilecek 8 Nokta</title><link>https://bytno.com/blog/kucuk-isletmeler-icin-crm-secimi.html</link><guid>https://bytno.com/blog/kucuk-isletmeler-icin-crm-secimi.html</guid><pubDate>Wed, 16 Dec 2026 06:00:00 GMT</pubDate><description>Küçük işletmeler için CRM seçerken nelere bakmalı? Süreç uyumu, entegrasyonlar, raporlama ve veri güvenliği için pratik bir kontrol listesi.</description></item>
+</channel></rss>
