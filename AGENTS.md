@@ -2,7 +2,7 @@
 
 Static site with clean URLs (every page is a folder with `index.html`). Serve the folder over HTTP: `python3 -m http.server 4173`, then open `/`.
 
-**Build:** edit the templates in `src/` (never the generated pages), then run `node tools/build-pages.mjs` (after ANY change to src/, js/ or css/) and `node tools/build-blog.mjs`. The page builder makes `index.html`, `services/<slug>/index.html`, `contact/index.html`, redirect stubs for the old `.html` URLs, and stamps `?v=<hash>` cache-busting on CSS/JS + import map. Pages use root paths (`<base href="/">` on home/services), so the site must be served from the domain root.
+**Build:** edit the templates in `src/` (never the generated pages), then run `node tools/build-pages.mjs` (after ANY change to src/, js/ or css/) and `node tools/build-blog.mjs`. The page builder makes `index.html`, `services/<slug>/index.html`, `contact/index.html`, full copies at the old `.html` URLs (canonical = clean URL; never redirects: the live server's index file is `homepage.html`, a redirect from it to `/` loops), a `homepage.html` next to every sub-folder `index.html`, and stamps `?v=<hash>` cache-busting on CSS/JS + import map. Pages use root paths (`<base href="/">` on home/services), so the site must be served from the domain root.
 
 - `src/home.html` → `/`: scroll-driven Three.js story (locomotive -> wagons). `js/home.js`
 - `/services/<slug>/`: generated copies of the home page that open directly on that wagon (`body[data-service]`).
@@ -33,6 +33,6 @@ Static site with clean URLs (every page is a folder with `index.html`). Serve th
 - CRM is the first (front) wagon. Its screenshots in `assets/crm/` come from the Bytno CRM deck (demo data). Click a screenshot to open it full screen.
 
 ## Blog (Turkish, automated)
-- Posts: `content/blog/<slug>.md` (front matter: title, description, date, service, keywords). Build with `node tools/build-blog.mjs` → `blog/<slug>/index.html` (+ redirect `blog/<slug>.html`), `blog/index.html`, `blog/feed.xml`, `sitemap.xml`, `robots.txt` (all generated, don't hand-edit). Site URL in `tools/blog/config.json`.
+- Posts: `content/blog/<slug>.md` (front matter: title, description, date, service, keywords). Build with `node tools/build-blog.mjs` → `blog/<slug>/index.html` (+ copies `blog/<slug>.html` and `blog/<slug>/homepage.html`), `blog/index.html`, `blog/feed.xml`, `sitemap.xml`, `robots.txt` (all generated, don't hand-edit). Site URL in `tools/blog/config.json`.
 - Writing rules for the scheduled SEO assistant: `tools/blog/GUIDE.md` (1 post per weekday, topic rotation across services, no invented facts/stats).
 - The live server is updated by `git pull` on the server (`/home/bytno/bytno`), not by GitHub.

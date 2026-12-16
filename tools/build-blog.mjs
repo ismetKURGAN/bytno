@@ -1,6 +1,6 @@
 // Builds the blog from content/blog/*.md (no dependencies):
 //   blog/<slug>/index.html (clean URL /blog/<slug>/), blog/index.html, blog/feed.xml, sitemap.xml, robots.txt
-//   + redirect stub blog/<slug>.html for the old URL form
+//   + the same page at blog/<slug>.html (old URL form, canonical = clean URL)
 // Links inside posts: use root paths: /services/crm/, /contact/, /blog/<slug>/ (old ../x.html forms are rewritten).
 // Run: node tools/build-blog.mjs   (also run after adding/editing any post)
 //
@@ -192,8 +192,10 @@ ${p.html}
         ${more.length ? `<section class="post-more"><span class="kicker">Diğer yazılar</span><ul class="post-list">${more.map(card).join('')}</ul></section>` : ''}
       </article>`;
   mkdirSync(new URL(`blog/${p.slug}/`, root), { recursive: true });
-  writeFileSync(new URL(`blog/${p.slug}.html`, root), redirect(`/blog/${p.slug}/`));
-  writeFileSync(new URL(`blog/${p.slug}/index.html`, root), shell({ title: `${p.title} | ${cfg.siteName}`, description: p.description, canonical: url, ogType: 'article', body, head: `  <meta property="article:published_time" content="${p.date}">\n  <script type="application/ld+json">${JSON.stringify(ld)}</script>\n` }));
+  const html = shell({ title: `${p.title} | ${cfg.siteName}`, description: p.description, canonical: url, ogType: 'article', body, head: `  <meta property="article:published_time" content="${p.date}">\n  <script type="application/ld+json">${JSON.stringify(ld)}</script>\n` });
+  writeFileSync(new URL(`blog/${p.slug}/index.html`, root), html);
+  writeFileSync(new URL(`blog/${p.slug}/homepage.html`, root), html); // live server's directory index is homepage.html
+  writeFileSync(new URL(`blog/${p.slug}.html`, root), html); // old URL form: same page, canonical is the clean URL
 }
 function card(p) {
   const svc = svcBySlug[p.service];
@@ -205,7 +207,9 @@ const indexBody = `      <section class="blog-intro">
         <p class="lead">${esc(cfg.blogDescription)}</p>
       </section>
       ${posts.length ? `<ul class="post-list">${posts.map(card).join('')}</ul>` : '<p class="lead">Yakında ilk yazılar burada.</p>'}`;
-writeFileSync(new URL('blog/index.html', root), shell({ title: `${cfg.blogTitle} | Güvenli teknoloji çözümleri`, description: cfg.blogDescription, canonical: `${SITE}/blog/`, body: indexBody, head: `  <script type="application/ld+json">${JSON.stringify({ '@context': 'https://schema.org', '@type': 'Blog', name: cfg.blogTitle, url: `${SITE}/blog/`, inLanguage: 'tr-TR' })}</script>\n` }));
+const blogIndex = shell({ title: `${cfg.blogTitle} | Güvenli teknoloji çözümleri`, description: cfg.blogDescription, canonical: `${SITE}/blog/`, body: indexBody, head: `  <script type="application/ld+json">${JSON.stringify({ '@context': 'https://schema.org', '@type': 'Blog', name: cfg.blogTitle, url: `${SITE}/blog/`, inLanguage: 'tr-TR' })}</script>\n` });
+writeFileSync(new URL('blog/index.html', root), blogIndex);
+writeFileSync(new URL('blog/homepage.html', root), blogIndex);
 
 // RSS
 const rss = `<?xml version="1.0" encoding="UTF-8"?>

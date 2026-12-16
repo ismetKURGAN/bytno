@@ -3,11 +3,112 @@
 <html lang="tr">
 <head>
   <meta charset="utf-8">
-  <title>Bytno</title>
+  <base href="/">
+  <!-- Root base: relative links keep working at /services/<slug>/ and after history.pushState -->
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Bytno — Güvenli teknoloji çözümleri</title>
+  <meta name="description" content="Bytno; Tunnel VPN, Private Mail, CRM, ERP, web geliştirme ve BT altyapısı ile işletmeler için güvenli teknoloji çözümleri sunar.">
   <link rel="canonical" href="https://bytno.com/">
-  <meta name="robots" content="noindex">
-  <meta http-equiv="refresh" content="0; url=/">
-  <script>location.replace('/' + location.search + location.hash);</script>
+  <meta name="theme-color" content="#17110d">
+  <link rel="icon" href="favicon.svg" type="image/svg+xml">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Barlow:wght@400;500&family=Barlow+Condensed:wght@500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="/css/site.css?v=5fcc89ee">
+  <script type="importmap">{"imports":{"three":"/vendor/three.module.min.js","three/addons/":"/vendor/addons/","/js/contact.js":"/js/contact.js?v=5fcc89ee","/js/content.js":"/js/content.js?v=5fcc89ee","/js/home.js":"/js/home.js?v=5fcc89ee","/js/i18n.js":"/js/i18n.js?v=5fcc89ee","/js/smooth.js":"/js/smooth.js?v=5fcc89ee","/js/track.js":"/js/track.js?v=5fcc89ee","/js/train.js":"/js/train.js?v=5fcc89ee","/js/world.js":"/js/world.js?v=5fcc89ee"}}</script>
+  <script type="module" src="/js/home.js?v=5fcc89ee"></script>
 </head>
-<body><p><a href="/">Bytno</a></p></body>
+<body class="home" style="--story-h:1150vh">
+  <a class="skip-link" href="#story" data-i18n="skip">İçeriğe geç</a>
+  <svg width="0" height="0" style="position:absolute" aria-hidden="true">
+    <symbol id="logo" viewBox="0 0 48 48">
+      <g fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round">
+        <path stroke-width="5" d="M13 36.6V7h13l6 6v3l-5 5h-2.6"/>
+        <path stroke-width="5" d="M27 21l8 8v5l-7 7H17.4"/>
+        <circle stroke-width="2.8" cx="20" cy="21" r="4"/>
+        <circle stroke-width="2.8" cx="13" cy="41" r="4"/>
+      </g>
+    </symbol>
+  </svg>
+
+  <canvas id="stage" aria-hidden="true"></canvas>
+  <div class="grain" aria-hidden="true"></div>
+  <div class="vignette" aria-hidden="true"></div>
+
+  <header class="topbar">
+    <a class="brand" href="./" aria-label="Bytno"><svg aria-hidden="true"><use href="#logo"/></svg><span>BYTNO</span></a>
+    <nav class="topnav" aria-label="Ana menü">
+      <a class="story-only" href="#story" data-goto="services" data-i18n="navLines">Hizmetler</a>
+      <a class="keep svc-only" href="./" data-svc-back data-i18n="back">← Ana hatta dön</a>
+      <a class="keep story-only" href="blog/">Blog</a>
+      <a class="keep" href="contact/" data-i18n="navContact">İletişim</a>
+      <div class="langs" role="group" data-i18n-label="langLabel" aria-label="Dil">
+        <button type="button" data-lang="tr" aria-pressed="true">TR</button>
+        <button type="button" data-lang="en" aria-pressed="false">EN</button>
+      </div>
+    </nav>
+  </header>
+
+  <main id="story" class="story">
+    <div class="layer">
+      <div class="progress" aria-hidden="true"><i id="progressBar"></i></div>
+
+      <section class="hero" data-fade="hero">
+        <span class="kicker" data-i18n="kicker">Bytno · Bilgi teknolojileri</span>
+        <h1><span class="h-a" data-i18n="heroA">Güvenli</span><span class="h-b" data-i18n="heroB">teknoloji çözümleri</span></h1>
+      </section>
+      <div class="scroll-cue" data-fade="cue" data-i18n="scrollCue">Hatta çıkmak için kaydırın</div>
+
+      <section class="chapter" data-fade="ch2">
+        <span class="kicker" data-i18n="ch2Kicker">Kalkış</span>
+        <h2 data-i18n="ch2Title">Hat açıldı.</h2>
+        <p data-i18n="ch2Text">İşletmenizi bir noktadan diğerine güvenle taşıyan teknoloji hattı.</p>
+      </section>
+
+      <div id="cards"></div>
+
+      <nav class="timetable" id="timetable" data-i18n-label="timetable" aria-label="Hizmet vagonları" data-fade="timetable"></nav>
+
+      <section class="end" data-fade="end">
+        <span class="kicker" data-i18n="endKicker">Son istasyon</span>
+        <h2 data-i18n="endTitle">Hattınıza yeni bir vagon ekleyelim.</h2>
+        <p data-i18n="endText">İhtiyacınızı anlatın, birlikte doğru hizmeti seçip hatta alalım.</p>
+        <div class="row">
+          <a class="btn solid" href="contact/" data-i18n="endCta">İletişime geçin</a>
+          <a class="mail" href="mailto:info@bytno.com">info@bytno.com</a>
+          <a class="mail" href="tel:+905070814738">+90 507 081 47 38</a>
+        </div>
+      </section>
+      <section class="svc" id="svc" aria-hidden="true">
+        <div class="svc-col">
+          <div id="svcSlides"></div>
+          <div class="svc-item svc-end">
+            <span class="kicker" data-i18n="detailKicker">Hizmet hattı</span>
+            <h2 data-i18n="detailEndTitle">Bu hatta ilerlemek ister misiniz?</h2>
+            <p data-i18n="detailEndText">İhtiyacınızı birkaç cümleyle anlatın, size en doğru çözümle dönelim.</p>
+            <div class="row">
+              <a class="btn solid" href="contact/" data-i18n="endCta">İletişime geçin</a>
+              <a class="btn" href="./" data-svc-back data-i18n="back">Ana hatta dön</a>
+            </div>
+            <div class="others-wrap"><span class="micro" data-i18n="otherLines">Diğer hizmetler</span><nav class="others" id="svcOthers"></nav></div>
+          </div>
+        </div>
+        <div class="svc-steps" id="svcSteps" aria-hidden="true"></div>
+        <div class="scroll-cue svc-cue" id="svcCue" data-i18n="detailScroll">İlerlemek için kaydırın</div>
+      </section>
+      <p class="foot" data-fade="end"><span data-i18n="footer">© 2026 Bytno. Tüm hakları saklıdır.</span><span>info@bytno.com · +90 507 081 47 38</span></p>
+    </div>
+  </main>
+  <p class="credit" data-fade="end">Model: “Train - British Rail Class 55 Deltic” by <a href="https://sketchfab.com/timblewee">timblewee</a>, <a href="http://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a> (<a href="https://sketchfab.com/3d-models/train-british-rail-class-55-deltic-109653d3c26b443fa3e5db322b2b3ef0">source</a>), optimised for web.</p>
+
+  <section class="fallback" id="fallback" aria-labelledby="fbTitle">
+    <span class="kicker" data-i18n="kicker">Bytno · Bilgi teknolojileri</span>
+    <h1 id="fbTitle" data-i18n="fallbackTitle">Hizmetlerimiz</h1>
+    <ul id="fallbackList"><li><a href="services/tunnel-vpn/"><strong>Tunnel VPN</strong><span>Ekibiniz nerede olursa olsun şirket ağınıza şifreli, özel bir hat.</span></a></li><li><a href="services/private-mail/"><strong>Private Mail</strong><span>An encrypted, private line to your company network, wherever your team is.</span></a></li><li><a href="services/crm/"><strong>CRM</strong><span>Alan adınıza özel, verisini sizin kontrol ettiğiniz kurumsal posta.</span></a></li><li><a href="services/erp/"><strong>ERP</strong><span>Business email on your own domain, with data you control.</span></a></li><li><a href="services/web/"><strong>Web Geliştirme</strong><span>Müşteri ilişkilerini tek yerde toplayan, işinize göre şekillenen sistem.</span></a></li><li><a href="services/infrastructure/"><strong>BT Altyapısı</strong><span>A system that gathers customer relationships in one place, shaped around your business.</span></a></li></ul>
+  </section>
+
+  <div class="curtain" id="curtain" aria-hidden="true"><div class="load" data-i18n="loading">Hat hazırlanıyor</div></div>
+  <noscript><style>.curtain{display:none}.story{display:none}.fallback{display:block}#stage,.grain,.vignette{display:none}</style></noscript>
+  <div class="lightbox" id="lightbox" role="dialog" aria-modal="true" aria-hidden="true"><img alt=""><button type="button" class="lb-close" aria-label="Kapat">×</button></div>
+</body>
 </html>
