@@ -2,5 +2,6 @@
 <rss version="2.0" xmlns:atom="http://www.w3.org/2005/Atom"><channel>
 <title>Bytno Blog</title><link>https://bytno.com/blog/</link><description>Güvenli altyapı, CRM, ERP, kurumsal e-posta, VPN ve web geliştirme üzerine işletmeler için pratik yazılar.</description><language>tr-TR</language>
 <atom:link href="https://bytno.com/blog/feed.xml" rel="self" type="application/rss+xml"/>
+<item><title>SPF, DKIM ve DMARC Nedir? Kurumsal E-posta Rehberi</title><link>https://bytno.com/blog/spf-dkim-dmarc-nedir/</link><guid>https://bytno.com/blog/spf-dkim-dmarc-nedir/</guid><pubDate>Thu, 17 Dec 2026 06:00:00 GMT</pubDate><description>SPF, DKIM ve DMARC nedir, nasıl birlikte çalışır? Kurumsal e-postanızın spam'e düşmemesi ve taklit edilmemesi için adım adım kurulum rehberi.</description></item>
 <item><title>Küçük İşletmeler İçin CRM Seçerken Dikkat Edilecek 8 Nokta</title><link>https://bytno.com/blog/kucuk-isletmeler-icin-crm-secimi/</link><guid>https://bytno.com/blog/kucuk-isletmeler-icin-crm-secimi/</guid><pubDate>Wed, 16 Dec 2026 06:00:00 GMT</pubDate><description>Küçük işletmeler için CRM seçerken nelere bakmalı? Süreç uyumu, entegrasyonlar, raporlama ve veri güvenliği için pratik bir kontrol listesi.</description></item>
 </channel></rss>
