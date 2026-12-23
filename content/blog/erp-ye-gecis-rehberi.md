@@ -1,6 +1,6 @@
 ---
 title: "ERP'ye Geçiş: KOBİ'ler İçin Adım Adım Plan"
-description: ERP'ye geçiş nasıl planlanır? İhtiyaç analizi, veri taşıma, aşamalı devreye alma, eğitim ve sık yapılan hatalarla KOBİ'ler için adım adım rehber.
+description: ERP'ye geçiş nasıl planlanır? İhtiyaç analizi, veri taşıma, aşamalı devreye alma, eğitim ve sık yapılan hatalarla KOBİ'ler için adım adım plan.
 date: 2026-12-23
 service: erp
 keywords: ERP'ye geçiş, ERP geçiş süreci, ERP projesi, KOBİ ERP, veri taşıma
