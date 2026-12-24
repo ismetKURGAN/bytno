@@ -1,14 +1,15 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
-  <url><loc>https://bytno.com/</loc><lastmod>2026-12-23</lastmod><priority>1.0</priority></url>
-  <url><loc>https://bytno.com/services/crm/</loc><lastmod>2026-12-23</lastmod><priority>0.8</priority></url>
-  <url><loc>https://bytno.com/services/tunnel-vpn/</loc><lastmod>2026-12-23</lastmod><priority>0.8</priority></url>
-  <url><loc>https://bytno.com/services/private-mail/</loc><lastmod>2026-12-23</lastmod><priority>0.8</priority></url>
-  <url><loc>https://bytno.com/services/erp/</loc><lastmod>2026-12-23</lastmod><priority>0.8</priority></url>
-  <url><loc>https://bytno.com/services/web/</loc><lastmod>2026-12-23</lastmod><priority>0.8</priority></url>
-  <url><loc>https://bytno.com/services/infrastructure/</loc><lastmod>2026-12-23</lastmod><priority>0.8</priority></url>
-  <url><loc>https://bytno.com/contact/</loc><lastmod>2026-12-23</lastmod><priority>0.6</priority></url>
-  <url><loc>https://bytno.com/blog/</loc><lastmod>2026-12-23</lastmod><priority>0.7</priority></url>
+  <url><loc>https://bytno.com/</loc><lastmod>2026-12-24</lastmod><priority>1.0</priority></url>
+  <url><loc>https://bytno.com/services/crm/</loc><lastmod>2026-12-24</lastmod><priority>0.8</priority></url>
+  <url><loc>https://bytno.com/services/tunnel-vpn/</loc><lastmod>2026-12-24</lastmod><priority>0.8</priority></url>
+  <url><loc>https://bytno.com/services/private-mail/</loc><lastmod>2026-12-24</lastmod><priority>0.8</priority></url>
+  <url><loc>https://bytno.com/services/erp/</loc><lastmod>2026-12-24</lastmod><priority>0.8</priority></url>
+  <url><loc>https://bytno.com/services/web/</loc><lastmod>2026-12-24</lastmod><priority>0.8</priority></url>
+  <url><loc>https://bytno.com/services/infrastructure/</loc><lastmod>2026-12-24</lastmod><priority>0.8</priority></url>
+  <url><loc>https://bytno.com/contact/</loc><lastmod>2026-12-24</lastmod><priority>0.6</priority></url>
+  <url><loc>https://bytno.com/blog/</loc><lastmod>2026-12-24</lastmod><priority>0.7</priority></url>
+  <url><loc>https://bytno.com/blog/kurumsal-web-sitesi-yaptirirken-dikkat-edilecekler/</loc><lastmod>2026-12-24</lastmod><priority>0.6</priority></url>
   <url><loc>https://bytno.com/blog/erp-ye-gecis-rehberi/</loc><lastmod>2026-12-23</lastmod><priority>0.6</priority></url>
   <url><loc>https://bytno.com/blog/uzaktan-calisma-icin-vpn/</loc><lastmod>2026-12-21</lastmod><priority>0.6</priority></url>
   <url><loc>https://bytno.com/blog/3-2-1-yedekleme-kurali/</loc><lastmod>2026-12-18</lastmod><priority>0.6</priority></url>
